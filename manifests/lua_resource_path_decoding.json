@@ -33,8 +33,8 @@
         "caseBoundary": "original uppercase spelling is not recoverable after case folding"
       },
       "reversibleForCanonicalLowercasePaths": true,
-      "retailFunction": null,
-      "retailFunctionBoundary": "No runtime decoder is present or required by the recovered client route. This is a pack/build-time physical-name transform recovered from the corpus, not a path hash.",
+      "retailFunction": "FUN_00CDB820",
+      "retailFunctionBoundary": "FUN_00CDB820 applies the letter and digit substitution to a logical name when FUN_00D0CFB0 calls it. It also truncates at .prog and then appends _p, keeps / and _, turns . into _, and lowercases A to Z. No runtime decoder of physical names is recovered. The transform is not a path hash.",
       "implementations": [
         "tools/decode_lpb.py:encode_filename/decode_filename",
         "xivl-client-scripts:tools/_corpus.py:decode_filename_segment/decode_path"
@@ -51,16 +51,17 @@
       "entry": {"function": "FUN_00D08A10", "va": "0x00D08A10", "bcs": "BCS-Y-1809"},
       "resolver": {"function": "FUN_00D0CFB0", "va": "0x00D0CFB0", "bcs": "BCS-Y-1811"},
       "steps": [
-        {"vaRange": "0x00D0D09C..0x00D0D0A2", "action": "concatenate LpbLoader+0x08 base directory and caller-supplied clear filename"},
+        {"vaRange": "0x00D0D038..0x00D0D088", "action": "when byte LpbLoader+0x108 is nonzero, convert the caller-supplied name through FUN_00CDB820 into a separate local, otherwise copy the name"},
+        {"vaRange": "0x00D0D09C..0x00D0D0BD", "action": "concatenate the LpbLoader+0x08 base directory, that local and the LpbLoader+0x5C suffix"},
         {"vaRange": "0x00D0D0DD..0x00D0D0E6", "action": "test path existence through FUN_004531C0"},
-        {"vaRange": "0x00D0D0EE..0x00D0D127", "action": "on miss append the .lpb suffix through FUN_00447550"},
+        {"vaRange": "0x00D0D0EE..0x00D0D127", "action": "on miss concatenate the base directory, the unconverted caller-supplied name and .lpb through FUN_00447550"},
         {"vaRange": "0x00D0D151..0x00D0D163", "action": "retry the existence test"},
         {"vaRange": "0x00D0D172..0x00D0D21D", "action": "report not found and return status 2"},
         {"vaRange": "0x00D0D227..function end", "action": "allocate a 0x78-byte resume checker and queue asynchronous fetch"}
       ],
       "loaderTail": "FUN_00D08180 (BCS-Y-1810) obtains decoded bytes and reaches luaL_loadbuffer FUN_00CF4680 (BCS-Y-1812)",
       "hash": null,
-      "boundary": "The resolver consumes a clear logical Lua path. It does not apply the physical filename substitution or derive a numeric resource id."
+      "boundary": "The resolver consumes a clear logical Lua path and applies the physical filename substitution to its first file path when LpbLoader+0x108 is nonzero. FUN_00D0C870 stores that byte at 0x00D0C9E5. The setup route FUN_007634B0 pushes 1 at 0x00763594 and passes it through the call at 0x007635A6 and FUN_00CD9E80 to the constructor call at 0x00CD9EDA. The other constructor call at 0x00CD9E09 receives 0. The resolver does not derive a numeric resource id."
     },
     {
       "name": "numeric resource-id DAT path",
@@ -82,7 +83,7 @@
     }
   ],
   "rejectedConflations": [
-    "The physical script filename substitution is not executed by FUN_00D0CFB0.",
+    "The physical script filename substitution does not change the logical require name that FUN_00D0CFB0 tests against the loader record.",
     "The Lua logical require path is not a numeric SqPack resource id.",
     "FUN_0044B3A0 formats an existing resource id and does not hash a clear path.",
     "The Murmur2 routine used by SetActorProperty is unrelated to Lua/resource path resolution.",
@@ -96,6 +97,7 @@
     "xivl-decomp:asm/ffxivgame/0090cfb0_FUN_00d0cfb0.s",
     "xivl-decomp:asm/ffxivgame/0004b3a0_FUN_0044b3a0.s",
     "xivl-decomp:docs/script/lpb-format.md",
+    "xivl-decomp:docs/script/require-reentry.md",
     "xivl-decomp:docs/resource/sqpack.md",
     "xivl-decomp:tools/sqpack_path.py",
     "manifests/client_class_registry.json",
