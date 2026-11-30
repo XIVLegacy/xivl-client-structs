@@ -373,30 +373,114 @@ BCS-S-0492..0496; BCS-Y-0890, BCS-Y-2201..2229.
 
 ### The per-actor rebuild transaction: s2c 0x00CA opens, only 0x00CC closes it
 
-`FUN_004DC690` case `0xCA` (BCS-Y-0525) looks up or creates the actor,
-writes `actor+0x92 = 1` (a `RaptureElement` byte zeroed by the ctor
-`FUN_004DAB50`, BCS-Y-0539), and calls `FUN_004CAF60` (BCS-Y-1835). While
-`+0x92` is set, `CharaElement::vftable[9]`'s entry predicate
-`FUN_004D8830` (BCS-Y-1836) returns false unless the opcode is on a fixed
-whitelist (`0x000F`, `0x00CC`, `0x00E2`, `0x00E3`, `0x0134`, `0x0137`,
-`0x0144`, `0x0145`, `0x0197`, `0x01A0`, and `0x00CE` only when
-`*(int*)(packet+0x14) == -1`). Every other opcode routed to that actor is
-silently dropped, including `0x017B` SetActorIsZoning, `0x00CD`, `0x00D0`,
-`0x00D6`, `0x012E..0x0133`, `0x013D`, `0x0157..0x016A`, `0x018E`, `0x0192`,
-`0x0195`, `0x01A6`, `0x01A8`. Only `0x00CC` clears `+0x92`: inside
-`FUN_004D8860` (BCS-Y-0280) the same predicate selects a branch that accepts
-opcode `0xCC` alone, runs `FUN_00575860` (BCS-Y-0613 -> `FUN_00764630`
-BCS-Y-1020), and unconditionally zeroes `+0x92`. `0x00CA`/`0x00CC` therefore
-bracket a per-actor rebuild transaction: packets sent between them are
-deliberately discarded because the closing `0x00CC` carries the full,
-authoritative actor record (`FUN_00774AD0`, BCS-Y-1019) anyway.
+Addresses are VAs in retail `ffxivgame.exe`, 15,996,808 bytes, SHA-256
+`9341f2b4567440b310a4d494f5cc5599ca334ba51c8042247317ff466492f2e9`, image base
+`0x00400000`. The rows below are static. They were read from instructions and
+table cells with ghidra-cli on Ghidra 12.1.4, LLVM objdump, and file-backed PE
+reads. "+4" is the u32 at application offset `0x04`.
+
+#### Open
+
+Case `0xCA` of `FUN_004DC690` starts at `0x004DCCBF` (BCS-Y-0525). It looks up
+the element with `0x004D9910`. The factory `0x004D90C0` runs only when the
+lookup returns null (`0x004DCCCC`). Both arms store 1 in element byte `+0x92`
+(`0x004DCCDD`), a byte the constructor `0x004DAB50` zeroes (BCS-Y-0539). Both
+then call `0x004CAF60` (`0x004DCCEC`, BCS-Y-1835) and leave the case. The case
+reuses a held element. It does not destroy or replace it. `0x004CAF60` acts
+only for the self ID and calls `0x004CA100`, which can send c2s `0x01CB`
+(BCS-Y-1071).
+
+#### Gate predicate
+
+`0x004D8830` (BCS-Y-1836) returns 0, a closed gate, only when all of these
+hold. In every other state it returns 1.
+
+1. Element byte `+0x92` is nonzero.
+2. The holder pointer, the dword at element `+0x80`, is nonzero.
+3. `0x00574AA0` (BCS-Y-0612) returns true. It loads the implementation pointer
+   from the holder and returns false when that is null. Otherwise it tail-jumps
+   to implementation vtable slot 2.
+
+| Installed table | Slot 2 cell | Target and result |
+| --- | --- | --- |
+| LuaActorImpl `0x00FDFB2C` | `0x00FDFB34` | `0x007595F0` returns 1 |
+| NullActorImpl `0x00FE02AC` | `0x00FE02B4` | `0x0075AB60` returns whether byte `+0x50` is nonzero |
+
+The writer of that NullActorImpl byte is not traced. `+0x92` alone therefore
+does not close the gate. INFERRED: an element that still holds a NullActorImpl
+with `+0x50` zero takes every opcode between `0x00CA` and `0x00CC`. This is the
+expected first-spawn state. The link is the value of that byte at first spawn.
+
+#### What a closed gate admits on a CharaElement
+
+The [element-routed opcode set](https://github.com/XIVLegacy/xivl-decomp/blob/main/docs/net/receive-dispatch-ranges.md#element-routed-opcodes)
+reaches `CharaElement` slot 9, `0x0058CCA0` (BCS-Y-0540). A nonzero predicate
+result jumps to the case selection at `0x0058CD21`. A zero result first runs a
+filter. It compares the opcode with `0x0134` and reads byte and target tables
+`0x0058D6B0` / `0x0058D6A4` below it and `0x0058D8C4` / `0x0058D8BC` above it.
+A rejected opcode jumps to the exit `0x0058D67D`.
+
+The filter is not the whole result. Every admitted opcode then takes the case
+selection. It uses tables `0x0058D7E4` / `0x0058D788` below `0x0134` and
+`0x0058D994` / `0x0058D930` above it.
+
+| Opcode past the filter | Case target | Closed-gate result |
+| --- | --- | --- |
+| `0x000F` | `0x0058CD71` | Reaches its case |
+| `0x00CC` | `0x0058D675`, which calls `0x004D8860` | Takes the closed arm below |
+| `0x00CE`, only with +4 equal to `0xFFFFFFFF` | `0x0058CE03` | Reaches its case |
+| `0x00E2` | `0x0058CD81` | Reaches its case |
+| `0x00E3` | `0x0058CDF3` | Reaches its case |
+| `0x0134` | `0x0058D319` | Reaches its case |
+| `0x0137` | `0x0058D675`, which calls `0x004D8860` | Dropped |
+| `0x0144` | `0x0058D44B` | Reaches its case |
+| `0x0145` | `0x0058D4C0` | Reaches its case |
+| `0x0197` | `0x0058D34C` | Reaches its case |
+| `0x01A0` | `0x0058D3BE` | Reaches its case |
+
+For `0x00CE` the filter arm at `0x0058CD17` compares the dword at message
+`+0x14` with -1 and exits on any other value. For `0x0137` the filter admits
+the opcode through `0x0058D8C4`. In the case selection, byte `0x0058D996`
+holds index 24 and cell `0x0058D990` of table `0x0058D930` holds
+`0x0058D675`. `0x004D8860` (BCS-Y-0280) repeats the three gate conditions, and
+its closed arm accepts `0x00CC` alone. `0x0137` therefore does not reach its
+SyncMemory case while the gate is closed.
+
+The effective closed set is `0x000F`, `0x00CC`, `0x00E2`, `0x00E3`, `0x0134`,
+`0x0144`, `0x0145`, `0x0197`, `0x01A0`, and `0x00CE` with +4 equal to
+`0xFFFFFFFF`. Every other element-routed opcode is dropped on a closed
+CharaElement. Examples are `0x00CD`, `0x00CF`, `0x00D0`, `0x00D6`, `0x0137`,
+`0x013D`, `0x0179`, and `0x017B`. "Reaches its case" does not establish that
+the case has an effect. Each case keeps its own conditions.
+
+#### Close
+
+In the closed arm, `0x004D8860` calls `0x00575860` (BCS-Y-0613) and then
+zeroes `+0x92` (`0x004D88B0`). The receiver of that call is not the element's
+implementation. It is `+0x510` of the object at element `+0x7C`. The arguments
+are a copy of the element key and message `+0x10`. `0x00758E80` stores the
+first payload dword at `+0x14` of the object held at receiver `+0x04`.
+`0x00764630` (BCS-Y-1020) then runs on that object's `+0x18`. It clears its own
+receiver's byte `+0xBC` on a name match, after its preconditions. This arm does
+not call the record apply route.
+
+In the open case, `0x004D8860` zeroes `+0x92` (`0x004D88EA`) and calls
+`0x00574780` (BCS-Y-0588) when the holder is nonzero. That routine reaches the
+record apply `0x00774AD0` (BCS-Y-1019) only when the implementation is not
+already a LuaActorImpl. These two stores are the inspected clears of `+0x92`.
 
 The two cited retail captures pair the bracket: s2c `0x00CA` and s2c
 `0x00CC` occur in a 1:1 ratio in `xivl-captures:sources/pcap-1.23b/objects/moving_around_gridania.pcapng`
-(281:281) and `from_gridania_to_blackshroud.pcapng` (27:27). A self `0x00CA`
-sent without a matching self `0x00CC` parks the client's own actor in a
-permanently packet-deaf state until relog rebuilds it through the
-zeroing ctor.
+(281:281) and `from_gridania_to_blackshroud.pcapng` (27:27).
+`xivl-captures:studies/seam-self-position-block/README.md` records the self
+blocks at map changes and the client records that follow them.
+
+#### Limits
+
+At a seam, a repeated self `0x00CA` closes this gate only if the self holder
+still contains the LuaActorImpl installed at first spawn. That join is not
+proved. Routes that can replace the implementation exist, and their callers at
+a map change are not traced.
 
 Refs: [xivl-captures:derived/payload_layouts.json](https://github.com/XIVLegacy/xivl-captures/blob/main/derived/payload_layouts.json); `xivl-captures:sources/pcap-1.23b/objects/moving_around_gridania.pcapng`,
 `from_gridania_to_blackshroud.pcapng` (via [xivl-captures:tools/extractors/extract_streams.py](https://github.com/XIVLegacy/xivl-captures/blob/main/tools/extractors/extract_streams.py)).
