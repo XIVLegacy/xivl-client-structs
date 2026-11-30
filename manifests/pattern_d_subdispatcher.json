@@ -627,7 +627,7 @@
       "kind": "function",
       "address": "0x00574aa0",
       "confidence": "confirmed",
-      "notes": "Entry-guard predicate used by FUN_004D8860 (and 3 sibling dispatchers FUN_004d8830, FUN_004d87f0, FUN_004daf00). 16-byte vtable indirect: if *param_1 == 0 returns 0 in low byte; else returns (*(*param_1+8))() = LuaActorImpl::vftable[2] (per BCS-Y-0092 slot 2 = return_true predicate). Decides FUN_004D8860's switch path (false -> main switch, true AND opcode==0xCC -> alt 0xCC path via FUN_00575860). Pattern A predicate helper"
+      "notes": "Entry-guard predicate used by FUN_004D8860 (and 3 sibling dispatchers FUN_004d8830, FUN_004d87f0, FUN_004daf00). 16-byte vtable indirect: if *param_1 == 0 returns 0 in low byte; else tail-jumps to slot 2 of whatever implementation the holder contains: 0x007595F0 (returns 1) for LuaActorImpl, 0x0075AB60 (returns byte +0x50 != 0) for NullActorImpl. Request constructor 0x005745F0 sets that byte at 0x0075AB74 through the call at 0x00574658. FUN_004D8860 calls it only when element byte +0x92 and holder +0x80 are nonzero (false -> main switch, true AND opcode==0xCC -> alt 0xCC path via FUN_00575860, true AND any other opcode -> return). Pattern A predicate helper"
     },
     {
       "id": "BCS-Y-0560",
@@ -678,7 +678,7 @@
     {
       "id": "PATTERNDSUBD-F5",
       "title": "0xCC is the only Pattern C case in FUN_004D8860",
-      "summary": "23 of 24 cases are Pattern A (vtable trampoline). The single Pattern C case is 0xCC, which has two distinct handlers (FUN_00574780 primary, FUN_00575860 alt) selected by the entry-guard predicate FUN_00574AA0. Both handlers perform actor-impl swapping with RTTI checks (LuaActorImpl vs NullActorImpl) and Lua-state acquisition - this is the actor (re)initialization opcode and warrants special handling outside the vtable-mapper pattern"
+      "summary": "23 of 24 cases are Pattern A (vtable trampoline). The single Pattern C case is 0xCC, which has two distinct handlers (FUN_00574780 primary, FUN_00575860 alt) selected by the entry-guard predicate FUN_00574AA0. The primary handler reaches the actor record apply behind RTTI checks (LuaActorImpl vs NullActorImpl). The alt handler runs FUN_00758E80 and FUN_00764630 on an object reached through [element+0x7C]+0x510. This case warrants special handling outside the vtable-mapper pattern"
     },
     {
       "id": "PATTERNDSUBD-F6",

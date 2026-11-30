@@ -406,10 +406,26 @@ hold. In every other state it returns 1.
 | LuaActorImpl `0x00FDFB2C` | `0x00FDFB34` | `0x007595F0` returns 1 |
 | NullActorImpl `0x00FE02AC` | `0x00FE02B4` | `0x0075AB60` returns whether byte `+0x50` is nonzero |
 
-The writer of that NullActorImpl byte is not traced. `+0x92` alone therefore
-does not close the gate. INFERRED: an element that still holds a NullActorImpl
-with `+0x50` zero takes every opcode between `0x00CA` and `0x00CC`. This is the
-expected first-spawn state. The link is the value of that byte at first spawn.
+`+0x92` alone therefore does not close the gate.
+
+The NullActorImpl byte has a traced setter. The request constructor
+`0x005745F0` casts the holder's implementation to NullActorImpl at `0x00574649`
+(type descriptor `0x01270AD4`) and calls `0x0075AB70` at `0x00574658`.
+`0x0075AB74` stores 1 in byte `+0x50`. The
+[appearance admission trace](https://github.com/XIVLegacy/xivl-decomp/blob/main/docs/resource/attribute-resource-and-scene-binding.md#appearance-admission-before-binding)
+records this route. The NullActorImpl constructor zeroes the byte at
+`0x0076A05D`. `0x0075AB80` also zeroes it, and `0x00574680` calls it at
+`0x005746D4` when request byte `+0x0C` is nonzero.
+
+A scan of `.text` for relative calls finds `0x00574658` as the one site for
+`0x0075AB70`. It finds three sites for `0x005745F0`: `0x00774833` and
+`0x00774A39` in `0x00774700`, and `0x00775032` in the record apply
+`0x00774AD0`. The scan does not cover indirect calls. Which of these routes run
+at a first spawn or a seam, and when the byte is cleared again, is not traced.
+
+INFERRED: at a first spawn, an element takes every opcode between `0x00CA` and
+`0x00CC` while it holds its constructed NullActorImpl with `+0x50` zero. The
+link is that no request leaves the byte set before the `0x00CC`.
 
 #### What a closed gate admits on a CharaElement
 
@@ -477,10 +493,12 @@ blocks at map changes and the client records that follow them.
 
 #### Limits
 
-At a seam, a repeated self `0x00CA` closes this gate only if the self holder
-still contains the LuaActorImpl installed at first spawn. That join is not
-proved. Routes that can replace the implementation exist, and their callers at
-a map change are not traced.
+At a seam, a repeated self `0x00CA` closes this gate only if slot 2 of the
+implementation that the self holder then contains returns true. A retained
+LuaActorImpl is one sufficient way. A NullActorImpl with byte `+0x50` nonzero
+also meets the condition. That join is not proved. Routes that can replace the
+implementation or write the byte exist. Their timing at a map change is not
+traced.
 
 Refs: [xivl-captures:derived/payload_layouts.json](https://github.com/XIVLegacy/xivl-captures/blob/main/derived/payload_layouts.json); `xivl-captures:sources/pcap-1.23b/objects/moving_around_gridania.pcapng`,
 `from_gridania_to_blackshroud.pcapng` (via [xivl-captures:tools/extractors/extract_streams.py](https://github.com/XIVLegacy/xivl-captures/blob/main/tools/extractors/extract_streams.py)).
