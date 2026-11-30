@@ -1589,7 +1589,7 @@ def check_lua_resource_paths(doc: dict[str, Any]) -> list[Finding]:
             )
         )
     if (
-        filename.get("retailFunction") is not None
+        filename.get("retailFunction") != "FUN_00CDB820"
         or filename.get("reversibleForCanonicalLowercasePaths") is not True
     ):
         findings.append(
