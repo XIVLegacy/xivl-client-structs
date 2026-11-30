@@ -287,7 +287,7 @@
       "name": "FUN_004dc690",
       "body_bytes": 3364,
       "role": "s2c_dispatcher_central",
-      "summary": "The central s2c dispatcher (BCS-Y-0279/0527). 4 calls to FUN_004d9910 across distinct cases: (1) case 0xCA AddActor: `iVar10 = FUN_004d9910(actor_id); if(iVar10==0) iVar10=FUN_004d90c0(class_id, packet); *(iVar10+0x92) = 1` - find-or-create and set 'alive' byte; (2) case 0xCB RemoveActor: `puVar11 = FUN_004d9910(actor_id); if(found) { if(puVar11 == active) clear_active; puVar11->vtable[0](1) }` - find and destroy; (3) case 4 zone clear iteration: walks queued ids and calls actor->vtable[0](1) on each; (4) switchD_004dc749_caseD_f generic Actor-cluster fallthrough (24 opcodes 0x0F + 0xCC..0xE5): `piVar12 = FUN_004d9910(actor_id); if(found) piVar12->vtable[0x24](packet)` - per-actor polymorphic dispatch (slot 9).",
+      "summary": "The central s2c dispatcher (BCS-Y-0279/0527). 4 calls to FUN_004d9910 across distinct cases: (1) case 0xCA AddActor: `iVar10 = FUN_004d9910(actor_id); if(iVar10==0) iVar10=FUN_004d90c0(class_id, packet); *(iVar10+0x92) = 1` - find-or-create and set the byte at +0x92; (2) case 0xCB RemoveActor: `puVar11 = FUN_004d9910(actor_id); if(found) { if(puVar11 == active) clear_active; puVar11->vtable[0](1) }` - find and destroy; (3) case 4 zone clear iteration: walks queued ids and calls actor->vtable[0](1) on each; (4) switchD_004dc749_caseD_f generic Actor-cluster fallthrough (24 opcodes 0x0F + 0xCC..0xE5): `piVar12 = FUN_004d9910(actor_id); if(found) piVar12->vtable[0x24](packet)` - per-actor polymorphic dispatch (slot 9).",
       "vtable_slots_called": ["0x0", "0x24"],
       "struct_offsets_accessed": ["0x24", "0x92"],
       "field_writes": ["0x92"],
@@ -536,7 +536,7 @@
         "offset": "0x92",
         "caller_count": 1,
         "callers": ["0x004dc690"],
-        "interpretation": "Byte at +0x92 = 'alive' flag (per BCS-Y-0525 case 0xCA AddActor and the actor-map-writers pass's FUN_004dab50 ctor evidence which zeros this byte during construction)."
+        "interpretation": "Byte at +0x92 is one of the three conditions of the FUN_004D8830 gate (BCS-Y-1836). BCS-Y-0525 case 0xCA AddActor sets it and the FUN_004dab50 ctor zeros it."
       },
       {
         "offset": "0xc",
@@ -580,7 +580,7 @@
     {
       "class": "modifies_actor_fields",
       "count": 3,
-      "interpretation": "Three callers write to fields adjacent to a FUN_004d9910-derived variable, but only one (FUN_004dc690) is unambiguously writing to the actor pointer itself (+0x92 alive flag in case 0xCA AddActor). The other two (FUN_007694d0, FUN_00774ad0) actually write to *helper structs* derived from the actor in subsequent steps - the variable-tracking heuristic conflated them."
+      "interpretation": "Three callers write to fields adjacent to a FUN_004d9910-derived variable, but only one (FUN_004dc690) is unambiguously writing to the actor pointer itself (byte +0x92 in case 0xCA AddActor). The other two (FUN_007694d0, FUN_00774ad0) actually write to *helper structs* derived from the actor in subsequent steps - the variable-tracking heuristic conflated them."
     },
     {
       "class": "lazy_init_create_if_absent",
@@ -752,9 +752,9 @@
       "implication": "Confirms FUN_004d90c0 (BCS-Y-0531) as the canonical 'create' counterpart to FUN_004d9910's 'find'. The pattern is consistent across both network-driven (case 0xCA) and Lua-driven (FUN_00774ad0) and bootstrap (FUN_0075be50) contexts."
     },
     {
-      "title": "Actor field offset writes via the FUN_004d9910 return are limited to +0x92 (alive flag) in case 0xCA AddActor",
-      "detail": "The only unambiguous direct write to an actor field through the FUN_004d9910-derived pointer is FUN_004dc690's case 0xCA setting *(actor + 0x92) = 1 (the alive byte). Other 'modifies_actor_fields' classifications (FUN_007694d0, FUN_00774ad0) are heuristic false positives where the offsets are on related helper structs (iVar8 from FUN_0076a3f0 etc.), not on the actor itself.",
-      "implication": "Reinforces the BCS-Y-0525 case 0xCA description: AddActor sets the alive flag at +0x92 on the actor pointer recovered from the map (whether the actor was just created or was found pre-existing). No other actor fields are mutated at this dispatcher layer."
+      "title": "Actor field offset writes via the FUN_004d9910 return are limited to byte +0x92 in case 0xCA AddActor",
+      "detail": "The only unambiguous direct write to an actor field through the FUN_004d9910-derived pointer is FUN_004dc690's case 0xCA setting *(actor + 0x92) = 1. Other 'modifies_actor_fields' classifications (FUN_007694d0, FUN_00774ad0) are heuristic false positives where the offsets are on related helper structs (iVar8 from FUN_0076a3f0 etc.), not on the actor itself.",
+      "implication": "Reinforces the BCS-Y-0525 case 0xCA description: AddActor sets the byte at +0x92 on the actor pointer recovered from the map (whether the actor was just created or was found pre-existing). No other actor fields are mutated at this dispatcher layer."
     }
   ],
   "uncataloged_caller_list": [

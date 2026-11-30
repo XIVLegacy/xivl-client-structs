@@ -81,7 +81,7 @@
     {
       "va": "0x004dab50",
       "verdict": "ROOT_CTOR_TRIGGERS_INSERT",
-      "summary": "194-byte function = Application::Main::RaptureElement::ctor. Sets *param_1=vftable_at_0xf91014, param_1[2]=vftable_at_0xf91138 (secondary RTTI), assigns ctor args to param_1[0x1f..0x23], zeros byte at +0x91 and +0x92 (the alive flags), then calls FUN_004da9a0(param_1) to insert the new actor into the zone's actor map. 22 callers across the actor cluster (FUN_0055d170, FUN_0066eb80, FUN_0055f940, FUN_00534090, FUN_00532f40, FUN_0066f770, FUN_005600b0, FUN_00561190, FUN_0068e680, FUN_00686fb0, FUN_00566880, FUN_0055eb70, FUN_00564f80, FUN_0059ee50, FUN_00688710, FUN_00565170, FUN_0068e4c0, FUN_00566380, FUN_0053af60, FUN_00539890, FUN_0055f8b0, FUN_00687320)."
+      "summary": "194-byte function = Application::Main::RaptureElement::ctor. Sets *param_1=vftable_at_0xf91014, param_1[2]=vftable_at_0xf91138 (secondary RTTI), assigns ctor args to param_1[0x1f..0x23], zeros the bytes at +0x91 and +0x92, then calls FUN_004da9a0(param_1) to insert the new actor into the zone's actor map. 22 callers across the actor cluster (FUN_0055d170, FUN_0066eb80, FUN_0055f940, FUN_00534090, FUN_00532f40, FUN_0066f770, FUN_005600b0, FUN_00561190, FUN_0068e680, FUN_00686fb0, FUN_00566880, FUN_0055eb70, FUN_00564f80, FUN_0059ee50, FUN_00688710, FUN_00565170, FUN_0068e4c0, FUN_00566380, FUN_0053af60, FUN_00539890, FUN_0055f8b0, FUN_00687320)."
     }
   ],
   "confirmed_map_writers": [
@@ -89,7 +89,7 @@
       "va": "0x004dab50",
       "name": "Application_Main_RaptureElement_ctor",
       "kind": "constructor_with_map_insert",
-      "writes": "Sets *this=RaptureElement::vftable (0xf91014), *(this+2)=secondary vftable (0xf91138), zeros alive flags at this+0x91/+0x92, then calls FUN_004da9a0 which inserts the new actor into zone+0x17804 map keyed by this->actor_id (stored at this+0x88 = this[0x22]).",
+      "writes": "Sets *this=RaptureElement::vftable (0xf91014), *(this+2)=secondary vftable (0xf91138), zeros the bytes at this+0x91/+0x92, then calls FUN_004da9a0 which inserts the new actor into zone+0x17804 map keyed by this->actor_id (stored at this+0x88 = this[0x22]).",
       "caller_count": 22,
       "implication": "Single canonical insertion point. All 22 actor-cluster subclass ctors call FUN_004dab50 as the base ctor, so every actor that enters the zone passes through this path."
     },
@@ -188,7 +188,7 @@
       "FUN_004dab50 sets *param_1 = vftable_0xf91014 (the ::vftable symbol resolved to Application::Main::RaptureElement in DumpAddrOperandsInFunc output line 11)",
       "FUN_004dab50 has 22 callers spanning the actor cluster (0x55XXXX, 0x66XXXX, 0x68XXXX ranges) - this is the base ctor for the actor hierarchy",
       "FUN_004daf00 (zone teardown) does dynamic_cast against Application::Main::RaptureElement::RTTI_Type_Descriptor AND Application::Main::Element::RelativeElement::RTTI_Type_Descriptor on every map node (confirms both types are valid element values)",
-      "FUN_004dab50 sets *(this+0x91)=0 and *(this+0x92)=0 - matching the 'alive' byte at +0x92 referenced in BCS-Y-0525 case 0xCA AddActor",
+      "FUN_004dab50 sets *(this+0x91)=0 and *(this+0x92)=0 - and +0x92 is the byte that BCS-Y-0525 case 0xCA AddActor sets to 1",
       "FUN_004dab50 calls FUN_004da9a0(this) which inserts the new actor into the map at zone+0x17804 keyed by this[0x22] (actor id at +0x88, stored by ctor 6 instructions earlier)"
     ],
     "type_hierarchy_observation": "RaptureElement is the base. RelativeElement (per RTTI evidence from FUN_004daf00) is one derived subtype. The 22 ctor-callers in FUN_004dab50's caller list span multiple game subsystems (likely Inventory/Equipment/Party/Battle/Linkshell etc.) - each calls FUN_004dab50 with derived-class-specific args 2/3/4."
@@ -221,7 +221,7 @@
       "address": "0x004DAB50",
       "kind": "function",
       "confidence": "confirmed",
-      "summary": "Base constructor for Application::Main::RaptureElement. Sets *this=vftable_0xf91014 and *(this+2)=secondary_vftable_0xf91138 (multiple-inheritance layout). Stores ctor args at this+0x1f..0x23, zeros alive flags at this+0x91/+0x92 (the byte referenced as 'alive' in BCS-Y-0525 case 0xCA AddActor). Calls FUN_004da9a0(this) which inserts the new actor into the zone+0x17804 map keyed by actor_id at this+0x88. 22 callers spanning the actor cluster (the derived-class ctors). DIRECTLY RESOLVES the question 'what type lives in the actor map' - the answer is RaptureElement (and 22 derived subtypes)."
+      "summary": "Base constructor for Application::Main::RaptureElement. Sets *this=vftable_0xf91014 and *(this+2)=secondary_vftable_0xf91138 (multiple-inheritance layout). Stores ctor args at this+0x1f..0x23, zeros the bytes at this+0x91/+0x92 (BCS-Y-0525 case 0xCA AddActor sets +0x92 to 1). Calls FUN_004da9a0(this) which inserts the new actor into the zone+0x17804 map keyed by actor_id at this+0x88. 22 callers spanning the actor cluster (the derived-class ctors). DIRECTLY RESOLVES the question 'what type lives in the actor map' - the answer is RaptureElement (and 22 derived subtypes)."
     },
     {
       "id": "BCS-Y-0540",

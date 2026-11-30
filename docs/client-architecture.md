@@ -477,8 +477,13 @@ implementation. It is `+0x510` of the object at element `+0x7C`. The arguments
 are a copy of the element key and message `+0x10`. `0x00758E80` stores the
 first payload dword at `+0x14` of the object held at receiver `+0x04`.
 `0x00764630` (BCS-Y-1020) then runs on that object's `+0x18`. It clears its own
-receiver's byte `+0xBC` on a name match, after its preconditions. This arm does
-not call the record apply route.
+receiver's byte `+0xBC` only when its dword `+0x08` is 1, that byte is nonzero,
+and the dword that `0x00CC73B0` copies for the first listed entry equals the
+key. INFERRED: this receiver is the list in
+[current area master and the area list](https://github.com/XIVLegacy/xivl-decomp/blob/main/docs/actor/current-area-master-list.md),
+where `+0x08` is the entry count and a nonzero `+0xBC` makes the next insertion
+evict the first entry. The unproved link is the identity of the object that
+holds the list. This arm does not call the record apply route.
 
 In the open case, `0x004D8860` zeroes `+0x92` (`0x004D88EA`) and calls
 `0x00574780` (BCS-Y-0588) when the holder is nonzero. That routine reaches the
