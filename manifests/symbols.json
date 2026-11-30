@@ -6679,7 +6679,7 @@
       "sourceRefs": [
         "manifests/actor_cluster_dispatch_model.json"
       ],
-      "notes": "Case 0xCA inside the s2c dispatcher FUN_004DC690 (BCS-Y-0279). Handles s2c AddActorPacket reception. Code: `iVar10 = FUN_004d9910(param_2); if (iVar10 == 0) iVar10 = FUN_004d90c0(*(undefined4 *)(iVar8 + 0x10), param_2); *(undefined1 *)(iVar10 + 0x92) = 1; FUN_004caf60(param_2);` Pattern: try to look up existing actor by id (FUN_004d9910); if absent, CREATE it via FUN_004d90c0 using the actor-class-id at iVar8+0x10 from the packet payload; mark the actor alive by setting byte at +0x92 to 1; call FUN_004caf60 to finalize. The +0x92 'alive' byte is the canonical marker for actor-is-active state. pcap evidence: 226 occurrences across 13 captures in the corpus."
+      "notes": "Case 0x00CA inside the s2c dispatcher FUN_004DC690 (BCS-Y-0279), which handles s2c AddActorPacket reception. The case looks up the element for the actor key through FUN_004D9910. Only when that lookup returns null does it call the factory FUN_004D90C0, passing the dword at message offset 0x10 and the key. Both arms then store 1 in element byte +0x92, one of the three conditions of the FUN_004D8830 gate (BCS-Y-1836), and call FUN_004CAF60 with the key. The cited manifest records a capture count of 226 for s2c 0x00CA."
     },
     {
       "id": "BCS-Y-0526",
@@ -7685,7 +7685,7 @@
       "sourceRefs": [
         "manifests/pattern_d_subdispatcher.json"
       ],
-      "notes": "FUN_004D8860 subdispatcher case. Entry-guard predicate used by FUN_004D8860 (and 3 sibling dispatchers FUN_004d8830, FUN_004d87f0, FUN_004daf00). 16-byte vtable indirect: if *param_1 == 0 returns 0 in low byte; else returns (*(*param_1+8))() = LuaActorImpl::vftable[2] (per BCS-Y-0092 slot 2 = return_true predicate). Decides FUN_004D8860's switch path (false -> main switch, true AND opcode==0xCC -> alt 0xCC path via FUN_00575860). Pattern A predicate helper",
+      "notes": "FUN_004D8860 subdispatcher case. Entry-guard predicate used by FUN_004D8830, FUN_004D8860, FUN_004D87F0 and FUN_004DAF00. Its receiver is the holder. It returns false when the implementation pointer in the holder is null. Otherwise it tail-jumps to slot 2 of that implementation. The LuaActorImpl target 0x007595F0 returns 1. The NullActorImpl target 0x0075AB60 returns whether byte +0x50 is nonzero. Request constructor 0x005745F0 sets that byte at 0x0075AB74 through the call at 0x00574658. FUN_004D8860 calls the predicate only when element byte +0x92 and the holder at element +0x80 are nonzero. A false result takes the main switch. A true result takes the closed 0x00CC arm through FUN_00575860 for opcode 0x00CC and returns for every other opcode. Pattern A predicate helper.",
       "id": "BCS-Y-0612"
     },
     {
@@ -7696,7 +7696,7 @@
       "sourceRefs": [
         "manifests/pattern_d_subdispatcher.json"
       ],
-      "notes": "FUN_004D8860 subdispatcher case. Alt path for FUN_004D8860 case 0xCC, taken when entry-guard predicate FUN_00574aa0 returns true. 156-byte handler: calls FUN_00758e80(param_2) (preprocess), then acquires Lua state via FUN_00cc9320, gets reference via FUN_00cc9500, calls FUN_00764630 (Receiver apply?), releases via FUN_00cc77f0 + FUN_00cc9330. Pattern C bespoke logic. Sole caller FUN_004D8860",
+      "notes": "FUN_004D8860 subdispatcher case. Closed arm of FUN_004D8860 case 0xCC, taken only when element byte +0x92 is nonzero, the holder at element +0x80 is nonzero and FUN_00574AA0 (BCS-Y-0612) returns true for that holder. The 156-byte handler calls FUN_00758E80, with its second argument, on the object held at receiver +0x04. FUN_00CC9320 stores the element key copy in a stack local. FUN_00CC9500 builds a second local from the object whose pointer is at receiver +0x00. Both locals supply the stack arguments of FUN_00764630 (BCS-Y-1020), which runs on +0x18 of the object held at receiver +0x04 and can clear byte +0xBC of that receiver. The handler then calls FUN_00CC77F0 and FUN_00CC9330 on the locals. FUN_00CC9330 is a bare return. Sole caller FUN_004D8860.",
       "id": "BCS-Y-0613"
     },
     {
@@ -12286,14 +12286,14 @@
       "id": "BCS-Y-1019"
     },
     {
-      "name": "ActorRecordApply_Case0xCCAlt_LuaNameGateCheck_FUN_00764630",
+      "name": "ActorRecordApply_Case0xCCAlt_RegistryKeyCompare_FUN_00764630",
       "kind": "function",
       "address": "0x00764630",
       "confidence": "confirmed",
       "sourceRefs": [
         "manifests/0x00CC_actor_record_apply.json"
       ],
-      "notes": "[s2c-0x00cc-actor-record-apply-pipeline 0x00CC actor record apply] 152-byte case 0xCC alt-path gate-check helper (sole caller FUN_00575860 BCS-Y-0613). Validates 2-condition gate: *(param_1+8) == 1 AND *(param_1+0xbc) != 0. Reads first int from *(param_1+4) std_vector (panics on empty via FUN_009d22b4). Calls FUN_00cc73b0(&param_2, piVar3[2]) - Lua method lookup by name. Compares Lua result (*piVar3) == *param_3; if match, clears the gate flag *(param_1+0xbc) = 0. Two-shot handshake pattern: alt-path runs first to clear the entry-guard FUN_004D8830 predicate, then next 0xCC packet takes the primary FUN_00774AD0 path. Likely a zone-change-settled synchronization signal.",
+      "notes": "152-byte helper on the closed 0x00CC arm, whose sole caller is FUN_00575860 (BCS-Y-0613). It proceeds only when the dword at its receiver +0x08 is 1 and receiver byte +0xBC is nonzero. It takes the first entry of the list reached through receiver +0x04 and calls FUN_009D22B4 when that list is empty. It passes the control at node +0x08 to FUN_00CC73B0, which copies the dword at +0x70 of the registry entry of the control. When that dword equals the key supplied by the second stack argument, it clears receiver byte +0xBC. The receiver is +0x18 of the object held at +0x04 of the FUN_00575860 receiver, which is +0x510 of the object at element +0x7C. INFERRED: the receiver is the area list described in xivl-decomp:docs/actor/current-area-master-list.md, where +0x08 is the entry count and a nonzero +0xBC makes the next insertion evict the first entry. The unproved link is the identity of the object that holds the list. Byte +0xBC is not a term of the FUN_004D8830 gate (BCS-Y-1836). The gate tests element byte +0x92, the holder at element +0x80 and slot 2 of the held implementation. FUN_004D8860 zeroes element +0x92 itself at 0x004D88B0 after FUN_00575860 returns.",
       "id": "BCS-Y-1020"
     },
     {
@@ -23152,7 +23152,7 @@
       "address": "0x004D8830",
       "kind": "function",
       "confidence": "confirmed",
-      "notes": "34-byte entry predicate read at the top of [[CharaElement_Vftable9_Apply_FUN_0058CCA0]] (BCS-Y-0540), sole caller. Body: `if (actor+0x92 != 0 && actor+0x80 != 0 && [[EventFamilyDispatcher_EntryGuardHelper_FUN_00574aa0]]()) return 0; return 1;` - returns 0 exactly when the actor sits in the post-AddActor restricted mode. FUN_00574aa0 (BCS-Y-0612) dispatches LuaActorImpl::vftable[2], a return_true predicate (BCS-Y-0092), so the live condition reduces to `+0x92 set AND a Lua actor impl bound`. On a 0 return FUN_0058CCA0 admits only opcodes 0x000F, 0x00CC, 0x00E2, 0x00E3, 0x0134, 0x0137, 0x0144, 0x0145, 0x0197, 0x01A0, plus 0x00CE when `*(int*)(packet+0x14) == -1`, and returns early on everything else. The same three-term condition selects the alt 0xCC path inside [[Option2_event_family_dispatcher_FUN_004d8860]] (BCS-Y-0280), which is the only site that clears +0x92. The-seamless-flip-self-actor-clamp pass; see client-architecture 'The per-actor rebuild transaction: s2c 0x00CA opens'.",
+      "notes": "34-byte entry predicate read at the top of [[CharaElement_Vftable9_Apply_FUN_0058CCA0]] (BCS-Y-0540), its sole caller. It returns 0, a closed gate, only when element byte +0x92 is nonzero, the holder at element +0x80 is nonzero and [[EventFamilyDispatcher_EntryGuardHelper_FUN_00574aa0]] (BCS-Y-0612) returns true for that holder. In every other state it returns 1. The helper returns false for a null implementation and otherwise dispatches slot 2 of the implementation in the holder. The LuaActorImpl target 0x007595F0 returns 1. The NullActorImpl target 0x0075AB60 returns whether byte +0x50 is nonzero. Request constructor 0x005745F0 sets that byte at 0x0075AB74 through the call at 0x00574658. While the gate is closed, the FUN_0058CCA0 filter passes only opcodes 0x000F, 0x00CC, 0x00E2, 0x00E3, 0x0134, 0x0137, 0x0144, 0x0145, 0x0197 and 0x01A0, plus 0x00CE when the dword at message offset 0x14 is 0xFFFFFFFF, and returns early for every other opcode. The case selection (byte table 0x0058D994) then sends 0x0137 to FUN_004D8860, whose closed arm accepts only 0x00CC, so 0x0137 is dropped while the gate is closed. The same three conditions select the closed 0x00CC arm inside [[Option2_event_family_dispatcher_FUN_004d8860]] (BCS-Y-0280). The inspected clears of +0x92 are the two stores in that routine, 0x004D88B0 on the closed arm and 0x004D88EA on the open case. See client-architecture, 'The per-actor rebuild transaction: s2c 0x00CA opens, only 0x00CC closes it'.",
       "id": "BCS-Y-1836",
       "sourceRefs": [
         "tools/ghidra/logs/c134_seam_self_addactor.txt"

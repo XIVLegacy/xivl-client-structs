@@ -627,7 +627,7 @@
       "kind": "function",
       "address": "0x00574aa0",
       "confidence": "confirmed",
-      "notes": "Entry-guard predicate used by FUN_004D8860 (and 3 sibling dispatchers FUN_004d8830, FUN_004d87f0, FUN_004daf00). 16-byte vtable indirect: if *param_1 == 0 returns 0 in low byte; else returns (*(*param_1+8))() = LuaActorImpl::vftable[2] (per BCS-Y-0092 slot 2 = return_true predicate). Decides FUN_004D8860's switch path (false -> main switch, true AND opcode==0xCC -> alt 0xCC path via FUN_00575860). Pattern A predicate helper"
+      "notes": "Entry-guard predicate used by FUN_004D8830, FUN_004D8860, FUN_004D87F0 and FUN_004DAF00. Its receiver is the holder. It returns false when the implementation pointer in the holder is null. Otherwise it tail-jumps to slot 2 of that implementation. The LuaActorImpl target 0x007595F0 returns 1. The NullActorImpl target 0x0075AB60 returns whether byte +0x50 is nonzero. Request constructor 0x005745F0 sets that byte at 0x0075AB74 through the call at 0x00574658. FUN_004D8860 calls the predicate only when element byte +0x92 and the holder at element +0x80 are nonzero. A false result takes the main switch. A true result takes the closed 0x00CC arm through FUN_00575860 for opcode 0x00CC and returns for every other opcode. Pattern A predicate helper."
     },
     {
       "id": "BCS-Y-0560",
@@ -635,7 +635,7 @@
       "kind": "function",
       "address": "0x00575860",
       "confidence": "confirmed",
-      "notes": "Alt path for FUN_004D8860 case 0xCC, taken when entry-guard predicate FUN_00574aa0 returns true. 156-byte handler: calls FUN_00758e80(param_2) (preprocess), then acquires Lua state via FUN_00cc9320, gets reference via FUN_00cc9500, calls FUN_00764630 (Receiver apply?), releases via FUN_00cc77f0 + FUN_00cc9330. Pattern C bespoke logic. Sole caller FUN_004D8860"
+      "notes": "Closed arm of FUN_004D8860 case 0xCC, taken only when element byte +0x92 is nonzero, the holder at element +0x80 is nonzero and FUN_00574AA0 (BCS-Y-0612) returns true for that holder. The 156-byte handler calls FUN_00758E80, with its second argument, on the object held at receiver +0x04. FUN_00CC9320 stores the element key copy in a stack local. FUN_00CC9500 builds a second local from the object whose pointer is at receiver +0x00. Both locals supply the stack arguments of FUN_00764630 (BCS-Y-1020), which runs on +0x18 of the object held at receiver +0x04 and can clear byte +0xBC of that receiver. The handler then calls FUN_00CC77F0 and FUN_00CC9330 on the locals. FUN_00CC9330 is a bare return. Sole caller FUN_004D8860."
     },
     {
       "id": "BCS-Y-0561",
@@ -678,7 +678,7 @@
     {
       "id": "PATTERNDSUBD-F5",
       "title": "0xCC is the only Pattern C case in FUN_004D8860",
-      "summary": "23 of 24 cases are Pattern A (vtable trampoline). The single Pattern C case is 0xCC, which has two distinct handlers (FUN_00574780 primary, FUN_00575860 alt) selected by the entry-guard predicate FUN_00574AA0. Both handlers perform actor-impl swapping with RTTI checks (LuaActorImpl vs NullActorImpl) and Lua-state acquisition - this is the actor (re)initialization opcode and warrants special handling outside the vtable-mapper pattern"
+      "summary": "23 of 24 cases are Pattern A (vtable trampoline). The single Pattern C case is 0xCC, which has two distinct handlers (FUN_00574780 primary, FUN_00575860 alt) selected by the entry-guard predicate FUN_00574AA0. The primary handler reaches the actor record apply behind RTTI checks (LuaActorImpl vs NullActorImpl). The alt handler runs FUN_00758E80 and FUN_00764630 on an object reached through [element+0x7C]+0x510. This case warrants special handling outside the vtable-mapper pattern"
     },
     {
       "id": "PATTERNDSUBD-F6",
