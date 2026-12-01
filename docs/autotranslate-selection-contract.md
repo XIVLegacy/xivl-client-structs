@@ -1491,6 +1491,49 @@ coordinate transforms and final composition remain runtime conditions.
 This static path defines local marker geometry and a resolved installed
 resource pair under the stated manager condition.
 
+### TextBox row draw
+
+STATIC, from Ghidra disassembly and file-backed vtable reads. In the ordinary
+visual draw, `0x0093AFFA..0x0093B012` obtains a nonnull context from
+`0x0093F880` and passes it to the current element's virtual +0x88. The
+TextBoxScrollInfo cell `0x01075564` selects `0x0097A250`, which loads its
+TextBox owner at +0x2A8 and forwards the context to owner virtual +0x16C.
+RaptureTextBox cell `0x00FC1700` selects `0x0095A440`.
+See xivl-decomp:docs/resource/sqwt-tab-scroll-text-parts.md, Text area
+document metrics, for the named part's owner link.
+
+This method counts rows from the current visible start at TextBox+0x1794,
+limited by the document extent at `0x0095A5D0..0x0095A603`. The ordinary
+row arm builds a FontColorBrush from TextBox+0x300/+0x308 and a font
+attribute aggregate through `0x005904C0`. At `0x0095A8F7..0x0095A907`
+it passes the same context and selected row to virtual +0x17C, cell
+`0x00FC1710` -> `0x00959E70`. Row zero uses the local FontAttribute.
+A positive row can consult the previous row's attributes.
+
+At `0x00959F1D`, the row fetch uses the current document at TextBox+0x1978,
+virtual +0x48. WrapTextDocument cell `0x01077CB4` selects `0x0098C710`.
+Its underlying CompletionDocument cell `0x00FC178C` selects `0x0066A170`,
+which delegates the fetch to LineTextDocument, cell `0x01077C54` ->
+`0x0098C040`. The wrap fetch uses its retained row node's byte start
+and count (`0x0098C7DA..0x0098C822`). Both markers reach drawing only
+when the admitted row slice retains both envelopes.
+
+`0x00959F35` constructs a FormattedText from the fetched row, and
+`0x00959F72` calls `0x0098B470`. The FontColorBrush slot in
+cell `0x01068D8C` selects `0x009A2EA0`, which sends the run and both
+brush vectors to the context's virtual +4 at `0x009A2ED4`.
+On the fresh context route, TextBoxScrollInfo virtual +0x54 selects
+`0x0093EF90`. With the RaptureSqwtInterface present, the context factory
+at `0x005522D0` constructs the DrawingToolContext at `0x005523A5`
+and returns it after the admitted operation 0x24. DrawingToolContext
+cell `0x00FA28E8` selects `0x00559F00 -> 0x0054D7B0`, the DrawText
+producer. See xivl-decomp:docs/resource/bitmap-font-edge-text-dispatch.md,
+TD-02 through TD-04, for the conditional font and draw dispatch.
+
+This joins the visible document row to the command on the selected
+context path. The current visible row bounds, a reused context, the
+effective chat FontData and the active renderer remain conditions.
+
 ### First accepted phrase and Backspace
 
 STATIC, from Ghidra and file-backed llvm-objdump disassembly. This case starts in the writable editor with its document empty,
