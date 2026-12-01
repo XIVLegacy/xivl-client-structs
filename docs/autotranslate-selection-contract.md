@@ -1568,6 +1568,77 @@ inputs. The pair in the current TextBox handle can be changed by later
 property processing. The row draw observes that pair and does not
 derive it from the root Window's font properties at the draw site.
 
+### Stock LogWidget font and marker size
+
+MEASURED. The installed `widget/LogWidget.form` places `TextBox_ChatInput`
+inside an unnamed Border, `Grid_ChatInput` and two unnamed Grids under
+`Window_LogWidget`. The Window sets FontSize 14 and FontEdge True. It
+omits FontType, and the intermediate elements and editor omit all three
+properties. In `widget/LogWidget.tpl`, the selected `ControlTemplate_Window`
+has a single ContentPresenter root with no font declarations.
+`Style_TextBox` has no setter for these properties. The decoded carrier
+identities are in xivl-decomp:docs/resource/sqwt-tab-scroll-text-parts.md,
+LogWidget declared hit filters, carrier identity table.
+
+STATIC. The ordinary Template change path attaches the presenter to the
+Window at `0x00936ED7`. Window child add `0x00935160` writes Content,
+which reaches the matching presenter through `0x00935980` and
+`0x009349B0`. The presenter attaches it at `0x0099D0FE` or `0x0099D110`.
+The Border and Grid attach their ordinary children at
+`0x009C97F8` or `0x009C980A` and `0x00995676`, respectively. All
+these logical attaches call `0x009313C0`, which starts the inheritable
+property copy at `0x00931489`. Border, Grid and ContentPresenter
+use the parent getter `0x0092B5D0` at primary +0x0C. Mode 1 lookup
+recurses across objects lacking the property, and later parent changes
+can propagate down to the editor. See
+xivl-decomp:docs/input/sqwt-press-focus-script-query.md, Logical attachment
+on the header chain, and xivl-decomp:docs/resource/sqwt-font-property-inheritance.md,
+Inheritance gates.
+
+STATIC. The ordinary form loader drains activation after parsing at
+`0x0096AC59`. The drain calls virtual +0x28 at `0x00910DC9`.
+The TextBox cell `0x00FC15BC` selects `0x0095C1B0`, which calls
+`0x0097BDF0` at `0x0095C1F3`. That body calls Control activation
+`0x00937CD0` at `0x0097D257`. It multiplies the retained FontSize at
++0x2E0 by the scale from virtual +0xC4 at `0x00937D0F` and truncates through
+`0x009D6600`. It packs the retained FontType at +0x2D8 and the
+truncated size as low bytes at `0x00937D26`. Control construction
+passes zero at `0x00938D35`, leaving the handle's +8 mask 2 clear
+through `0x009BD1A3..0x009BD1BB`. The admitted activation path
+then writes changed bytes at `0x00937D7F`. A later TextBox virtual
++0xF0 refresh calls `0x00937980` at `0x0095C157` and uses the
+same scaled calculation at `0x009379AB..0x009379CA`.
+
+STATIC. The editor and intermediary elements' +0xC4 cells select `0x0092B5E0`, which follows the parent.
+The Window cell `0x0106A180` selects `0x00922280`, which multiplies
+its +0x3E4 factor by the global at `0x012E0360`. The Window constructor
+sets the factor to 1.0 at `0x00924A24..0x00924A70`.
+The application sets that global to 1.0 through
+`0x004D7BAE`, and the file-backed global starts at 1.0. See
+xivl-decomp:docs/resource/sqwt-layout-scale.md, Virtual dispatch and
+Window factor.
+
+INFERRED for the stock attachment. With both scale values retained
+and FontType at its default 0, the editor receives FontSize 14 and
+activation leaves its row handle `(0, 14)`.
+
+INFERRED with gamemode 2, an empty configured font face and ready font
+data. Those configuration defaults select the five-entry bitmap table,
+where selector 0 picks `0x000C0002`. Its installed metrics are FSIZ 36, FSMX 49,
+HMGN 0 and VERS 4. BitmapFont stores `Q = f32(14 / 36)`.
+VERS 4 takes the zero auxiliary return at `0x00CAC0E9`, so the
+successful composite getter truncates `49 * Q` to 19. The mode-2
+setup stores 19 as height at `0x00CC2345`. For each ordinary
+phrase marker the width resolves to binary32 10.0, giving local
+geometry 10 by 19 and cursor advance 10. See
+xivl-decomp:docs/resource/bitmap-font-source-request.md, FR-02, and
+xivl-decomp:docs/resource/bitmap-font-census-and-text-sources.md,
+Source tables and unreferenced containers, and Container scalars and
+coverage, and xivl-decomp:docs/resource/bitmap-font-metric-consumers.md,
+Stored scale ratio and BSLN-derived and composite scalar outputs. The admitted
+attachment, retained properties, current configuration, ready resources, active
+manager and visible row slice remain conditions on this result.
+
 ### First accepted phrase and Backspace
 
 STATIC, from Ghidra and file-backed llvm-objdump disassembly. This case starts in the writable editor with its document empty,
