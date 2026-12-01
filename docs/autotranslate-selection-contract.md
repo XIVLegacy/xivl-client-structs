@@ -1534,6 +1534,40 @@ This joins the visible document row to the command on the selected
 context path. The current visible row bounds, a reused context, the
 effective chat FontData and the active renderer remain conditions.
 
+### TextBox row font handle
+
+STATIC, from Ghidra disassembly and file-backed instruction reads. In the
+ordinary row arm, `0x0095A677` selects the current TextBox's handle at
++0x2CC. At `0x0095A8DE..0x0095A8DF`, the same address is the first
+explicit argument of the row aggregate constructor `0x005904C0`.
+The constructor's call at `0x0059050D` uses `0x00987E40`, which copies
+both handle bytes and clears the destination cache pointer. The aggregate
+points to its retained copy at aggregate +0x14.
+
+The call at `0x0095A8F6..0x0095A907` forwards the aggregate as draw-row
+argument 3. The row method passes it as FormattedText argument 2 at
+`0x00959F23..0x00959F35` even when argument 3 comes from the previous
+row. The FormattedText constructor copies the aggregate at run +0xC0
+through `0x00598E45..0x00598E50`. In the copy constructor, `0x005905E0`
+copies the two retained handle bytes and `0x005905D8` points the run's
+first aggregate slot to this copy.
+
+The command producer at `0x0054DAD6..0x0054DAE1` zero-extends both bytes
+through run +0xC0. The call at `0x0054DB39` passes byte 0 as DrawText
+constructor argument 1 and byte 1 as argument 2. The constructor stores
+them at command +0x78 and +0x7C at `0x0055405E..0x00554069`. The draw
+dispatch uses byte 1 as the raw font scalar and byte 0 as the source
+selector. See xivl-decomp:docs/resource/bitmap-font-edge-text-dispatch.md,
+TD-03, and xivl-decomp:docs/resource/sqwt-font-type-property-bridge.md,
+CT-02, for the selected renderer and the property-to-handle write.
+
+On construction of the base Control, `0x00938CB3` clears EBX. The calls
+at `0x00938D71` and `0x00938D8E` pass initial FontType 0 and FontSize
+0x18, respectively, to the property constructor. Those are construction
+inputs. The pair in the current TextBox handle can be changed by later
+property processing. The row draw observes that pair and does not
+derive it from the root Window's font properties at the draw site.
+
 ### First accepted phrase and Backspace
 
 STATIC, from Ghidra and file-backed llvm-objdump disassembly. This case starts in the writable editor with its document empty,
