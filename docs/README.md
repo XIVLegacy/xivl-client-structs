@@ -198,6 +198,9 @@ canonical records, generated views and frozen investigations.
   `0x00d7` record width, count and actor-table writes.
 - [Achievement rate consumer](achievement-rate-consumer.md) - native cache
   writes, Lua numerator/denominator, list-step bits and response boundary.
+- [Achievement sheet loader](achievement-sheet-loader.md) - load trigger,
+  asynchronous row walk, schema column numbers and the icon, point and maximum
+  maps.
 - [Search and recruitment wire contract](search-recruitment-wire-contract.md) -
   native requests, application consumers and widget projections.
 - [Additive custom-zone selection](map-layout-selector.md) - SetMap framing,

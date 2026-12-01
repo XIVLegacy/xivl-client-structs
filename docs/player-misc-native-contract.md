@@ -227,7 +227,9 @@ through `0x00A44B00` and returns the dword at node `+0x10`, or 0 when the key is
 sheet whose name literal is the string `achievement` at `0x00FD8618`. Its loop at `0x0076AE40..0x0076AFAE` calls `0x006F0F70` at
 `0x0076AF95` with the row number and the columns 3, 5, 1, 2 and 4. `0x006F0F70` inserts the sixth argument, column 4, into the map at
 `0x0134B5A8` when it is positive. The other maps are at `0x0134B578` for column 3, `0x0134B584` for column 5, `0x0134B590` for
-column 1 and `0x0134B59C` for column 2. The row range, the load trigger and the column names were not traced.
+column 1 and `0x0134B59C` for column 2. The [achievement sheet loader](achievement-sheet-loader.md) records the load trigger,
+the asynchronous row walk, the installed row coverage, the meaning of the column numbers and the filters, including the constant
+that replaces column 1 for seven row ids. The column names were not traced.
 
 `_setAchievementTitle` (`0x006E6360`) reads an int through `0x005819A0` and stores it at receiver `+0xE8` at `0x006E63BD`. The
 related `_getAchievementTitle` callback `0x00706D70` pushes that dword. The slot 30 override `0x006F0220` stores the record dword
@@ -341,7 +343,8 @@ from the installed sheets.
   bytes `+0xC0` to `+0xC5`.
 - The bit vector loop that also inserts into the title set, the predicates `0x0070F580` and `0x0057CE20`, and the result of a backward
   step from the first node of the set.
-- The row range and load trigger of the achievement sheet loop and the column names.
+- The achievement sheet column names and the open limits of the
+  [achievement sheet loader](achievement-sheet-loader.md#asynchronous-row-walk), including completion before a window read.
 - The sort direction of `0x00720BB0` and the meaning of the constants of `0x00714E40`.
 - The run-time effect of a null `A`, `S` or hamlet score object.
 - The server handling of the record `0x0134` and the accepted title values.
