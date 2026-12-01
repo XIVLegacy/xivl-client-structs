@@ -1418,14 +1418,60 @@ Mode 2 requires a nonnull manager from `0x0137788C` at `0x00CC121E`.
 operand. A null resource takes the `-11` return. For a ready resource,
 `0x00CC1273..0x00CC1299` computes the same width. The draw call at
 `0x00CC12EB` supplies a local rectangle with x/y from cursor +0x70/+0x74,
-that binary32 width and height operand +0x6C. The color input takes alpha
-from +0x84. The cursor advances by the truncated binary32 width after
-this draw at `0x00CC12FC..0x00CC1302`.
+that binary32 width and height operand +0x6C. The color input takes RGB
+from the binary32 constant 1.0 at `0x00F54F70` and current alpha from
++0x84 at `0x00CC1265..0x00CC126D`. The cursor advances by the truncated
+binary32 width after this draw at `0x00CC12FC..0x00CC1302`.
 
-The font setter `0x00CBFE50` writes the manager pointer. With a
-RaptureTextureManager instance supplied, the established `0x00CA2170`
-resolver calls its +4 slot `0x004B6670`. Its numeric mapping selects
-resource `0x1C5901C2` for 450 and `0x1C5901C3` for 451. See
+On the selected BitmapFont path, its draw interface enters
+`0x00CC2320` with receiver D and draw parameter pointer P. The setup
+stores mode 2 at `0x00CC2333` and calls the complete font's virtual
++8 through D+0x54 at `0x00CC233F`. Vtable cell `0x0110C19C` selects the
+composite height getter `0x00CABF90`. `0x00CC2345` stores that integer
+in D+0x6C, as the measure setups do. The eight-byte copy at
+`0x00CC2373..0x00CC2378` initializes D+0x84 from P+0x10. The marker
+reads the value in that lane at invocation.
+See xivl-decomp:docs/resource/bitmap-font-runtime-bridge-consumers.md,
+BR-03, and xivl-decomp:docs/resource/bitmap-font-edge-text-dispatch.md,
+TD-04. Ghidra disassembly and file-backed table reads establish these
+draw setup and consumer joins.
+
+The font setter `0x00CBFE50` writes the manager pointer at
+`0x00CBFE54`. Three literal code pointers to the setter occur at
+`0x0110C184`, `0x0110C424` and `0x0110DA24`. Each is slot +0x1C of
+the offset-4 draw interface of BitmapFont, OsFont or Font, respectively.
+A bounded file-backed scan found no direct E8/E9 targets to the setter.
+
+### World texture manager lifetime
+
+STATIC. SceneThreadImpl slot 10 at `0x004E8560` passes its +0x418
+module as argument 3 to the RaptureWorld constructor at `0x004E85CC`.
+The constructor stores it at W+0x54 at `0x0060C311`. The same world
+constructs its embedded RaptureTextureManager at W+0x58 through
+`0x0060C314 -> 0x0060CF60`, which installs table `0x00FB6D94` at
+`0x0060CF9C`. The module source is traced in
+xivl-decomp:docs/resource/sqwt-text-colour-lanes.md, Font module owner.
+
+`0x0060C36C..0x0060C377` asks the retained module's slot +8 for a
+font draw interface with arguments (raw scalar 0x10, selector 0).
+The RaptureFontModule slot at `0x00F8CBD8` takes this request through
+`0x004B2CB0 -> 0x00C973C0`. A null result skips the setter at
+`0x0060C379..0x0060C37B`. A nonnull result supplies the receiver for
+slot +0x1C and W+0x58 is its argument at `0x0060C381..0x0060C385`.
+The identified draw tables therefore write the world's embedded manager
+to the global cell on this admitted construction path.
+
+Normal RaptureWorld destruction through `0x0060DE80 -> 0x0060CC90`
+repeats the same lookup at `0x0060CD3D..0x0060CD48`. It skips a null
+result or passes zero to the same draw slot at `0x0060CD52..0x0060CD56`,
+before destroying W+0x58 at `0x0060CD96..0x0060CDA7`. That clear
+does not compare the current global with W+0x58. Among these two
+admitted paths the last setter wins. Ordering across worlds, constructor
+unwind and the active value at a particular draw remain unobserved.
+
+With this manager present, resolver `0x00CA2170` calls its +4 slot
+`0x004B6670`. Its numeric mapping selects resource `0x1C5901C2`
+for 450 and `0x1C5901C3` for 451. See
 xivl-decomp:docs/resource/sqwt-icon-control-textures.md, Numeric input and
 resource resolution, and xivl-decomp:docs/actor/player-nameplate-icons.md,
 Form and resource evidence.
@@ -1440,10 +1486,148 @@ Both nonzero-alpha bounding boxes are x `[3,13)` and y `[0,32)`.
 | `0x1C5901C2` | 2080 | `a74de503e31ebc8e6ec31d5076ee9739ab6ce9b4d26dd6d85827bf7933ef40a6` |
 | `0x1C5901C3` | 2080 | `c09e518d3733dbf16201e9f37c5e4ad8d238e33183e3da7442a89682d7440f79` |
 
-The selected run's font height, current manager assignment, resource
-readiness, coordinate transforms and final composition remain runtime
-conditions. This static path defines local marker geometry and a resolved
-installed resource pair under the stated manager condition.
+The selected font, current manager assignment, resource readiness,
+coordinate transforms and final composition remain runtime conditions.
+This static path defines local marker geometry and a resolved installed
+resource pair under the stated manager condition.
+
+### TextBox row draw
+
+STATIC, from Ghidra disassembly and file-backed vtable reads. In the ordinary
+visual draw, `0x0093AFFA..0x0093B012` obtains a nonnull context from
+`0x0093F880` and passes it to the current element's virtual +0x88. The
+TextBoxScrollInfo cell `0x01075564` selects `0x0097A250`, which loads its
+TextBox owner at +0x2A8 and forwards the context to owner virtual +0x16C.
+RaptureTextBox cell `0x00FC1700` selects `0x0095A440`.
+See xivl-decomp:docs/resource/sqwt-tab-scroll-text-parts.md, Text area
+document metrics, for the named part's owner link.
+
+This method counts rows from the current visible start at TextBox+0x1794,
+limited by the document extent at `0x0095A5D0..0x0095A603`. The ordinary
+row arm builds a FontColorBrush from TextBox+0x300/+0x308 and a font
+attribute aggregate through `0x005904C0`. At `0x0095A8F7..0x0095A907`
+it passes the same context and selected row to virtual +0x17C, cell
+`0x00FC1710` -> `0x00959E70`. Row zero uses the local FontAttribute.
+A positive row can consult the previous row's attributes.
+
+At `0x00959F1D`, the row fetch uses the current document at TextBox+0x1978,
+virtual +0x48. WrapTextDocument cell `0x01077CB4` selects `0x0098C710`.
+Its underlying CompletionDocument cell `0x00FC178C` selects `0x0066A170`,
+which delegates the fetch to LineTextDocument, cell `0x01077C54` ->
+`0x0098C040`. The wrap fetch uses its retained row node's byte start
+and count (`0x0098C7DA..0x0098C822`). Both markers reach drawing only
+when the admitted row slice retains both envelopes.
+
+`0x00959F35` constructs a FormattedText from the fetched row, and
+`0x00959F72` calls `0x0098B470`. The FontColorBrush slot in
+cell `0x01068D8C` selects `0x009A2EA0`, which sends the run and both
+brush vectors to the context's virtual +4 at `0x009A2ED4`.
+On the fresh context route, TextBoxScrollInfo virtual +0x54 selects
+`0x0093EF90`. With the RaptureSqwtInterface present, the context factory
+at `0x005522D0` constructs the DrawingToolContext at `0x005523A5`
+and returns it after the admitted operation 0x24. DrawingToolContext
+cell `0x00FA28E8` selects `0x00559F00 -> 0x0054D7B0`, the DrawText
+producer. See xivl-decomp:docs/resource/bitmap-font-edge-text-dispatch.md,
+TD-02 through TD-04, for the conditional font and draw dispatch.
+
+This joins the visible document row to the command on the selected
+context path. The current visible row bounds, a reused context, the
+effective chat FontData and the active renderer remain conditions.
+
+### TextBox row font handle
+
+STATIC, from Ghidra disassembly and file-backed instruction reads. In the
+ordinary row arm, `0x0095A677` selects the current TextBox's handle at
++0x2CC. At `0x0095A8DE..0x0095A8DF`, the same address is the first
+explicit argument of the row aggregate constructor `0x005904C0`.
+The constructor's call at `0x0059050D` uses `0x00987E40`, which copies
+both handle bytes and clears the destination cache pointer. The aggregate
+points to its retained copy at aggregate +0x14.
+
+The call at `0x0095A8F6..0x0095A907` forwards the aggregate as draw-row
+argument 3. The row method passes it as FormattedText argument 2 at
+`0x00959F23..0x00959F35` even when argument 3 comes from the previous
+row. The FormattedText constructor copies the aggregate at run +0xC0
+through `0x00598E45..0x00598E50`. In the copy constructor, `0x005905E0`
+copies the two retained handle bytes and `0x005905D8` points the run's
+first aggregate slot to this copy.
+
+The command producer at `0x0054DAD6..0x0054DAE1` zero-extends both bytes
+through run +0xC0. The call at `0x0054DB39` passes byte 0 as DrawText
+constructor argument 1 and byte 1 as argument 2. The constructor stores
+them at command +0x78 and +0x7C at `0x0055405E..0x00554069`. The draw
+dispatch uses byte 1 as the raw font scalar and byte 0 as the source
+selector. See xivl-decomp:docs/resource/bitmap-font-edge-text-dispatch.md,
+TD-03, and xivl-decomp:docs/resource/sqwt-font-type-property-bridge.md,
+CT-02, for the selected renderer and the property-to-handle write.
+
+On construction of the base Control, `0x00938CB3` clears EBX. The calls
+at `0x00938D71` and `0x00938D8E` pass initial FontType 0 and FontSize
+0x18, respectively, to the property constructor. Those are construction
+inputs. The pair in the current TextBox handle can be changed by later
+property processing. The row draw observes that pair and does not
+derive it from the root Window's font properties at the draw site.
+
+### First accepted phrase and Backspace
+
+STATIC, from Ghidra and file-backed llvm-objdump disassembly. This case starts in the writable editor with its document empty,
+CaretIndex 0, no selection or composition, and an admitted ordinary phrase
+selection through AT-COMP-006. Let B be the TextBox and D the
+CompletionDocument at B+0x1A70. The selected display bytes begin with the
+0x02 marker. The fixed control arrives separately at D+0x60.
+
+The input switch at `0x009586F6..0x00958708` uses byte map `0x009587E8`
+and table `0x009587D8`. Byte 0x02 enters the insertion branch at
+`0x00958775`. Its call at `0x009587B0` reaches WrapTextDocument
+virtual +0x14, cell `0x01077C80` -> `0x0098C180`, which forwards to
+D virtual +0x14, cell `0x00FC1758` -> `0x0066B400`.
+
+The LineTextDocument insertion returns a position plus the inserted document
+delta (`0x0098CBC7..0x0098CC0A`). `0x0066B47A..0x0066B484` recovers that
+delta. For a positive first insertion of N document units at position 0,
+D puts start 0 and length N in the retained control record at
+`0x0066B581..0x0066B5A2`. It returns position N at `0x0066B5D1`.
+`0x009587B4` writes that result to the caller's output and the admitted
+caret cell at B+0x1750 takes it at `0x00958DCF`. The caret is at the
+end of the marked range [0,N), in the same units as its bounds.
+
+An admitted ordinary byte-0x08 TextInput takes switch arm `0x0095870F`.
+With no selection and a positive caret N, `0x00958731` requests
+SelectionStart N and `0x0095873E` requests SelectionLength -1.
+`0x00958752` calls B virtual +0x11C with the empty string object at
+`0x01266B10`. B's cell `0x00FC16B0` selects `0x00958C80`, whose call at
+`0x00958D7D` reenters `0x009586C0`. Its empty-input branch calls
+`0x009585D0`, which passes N and N-1 to WrapTextDocument virtual +0x18
+at `0x00958605`. Cell `0x01077C84` -> `0x0098C1A0` forwards to
+D virtual +0x18, cell `0x00FC175C` -> `0x0066A880`.
+
+The erase method orders the endpoints at `0x0066A8AB..0x0066A8C1`.
+The overlap arm at `0x0066A93A..0x0066A983` widens [N-1,N) to
+[0,N). It retires the sole 0x5C record at `0x0066A9E6..0x0066A9F2`,
+then calls LineTextDocument virtual +0x18, cell `0x01077C24` ->
+`0x0098CC40`, at `0x0066AA20` with the expanded interval. It returns
+0 at `0x0066AAEB`. With ordinary writable cells the selection clears
+and the caret update stores 0. The one edit erases the display range
+with both markers and removes its retained fixed control.
+
+For ordinary Windows input, the callback switch at `0x00D3182E..0x00D3183C`
+maps WM_CHAR (0x0102) to cell `0x00D31A48` -> `0x00D319D5`.
+For value 0x08, it encodes byte 0x08 through `0x00445600` and posts
+keyboard record kind 4 through `0x004B4590` at `0x00D31A0E`. The
+admitted text-record arm `0x00552F35..0x00552FB3` uses descriptor
+`0x01356E40`, ID 0x57. The current-focus router at
+`0x0091ACBD..0x0091ACF8` forwards it as PreviewTextInput and TextInput.
+Input slot +0x88 of B's interface is `0x00FC14F4` ->
+`0x0066B5F0`. With completion depth zero and an empty or nonmatching
+character latch at B+0x1A6C, it can reach `0x0097A570` at
+`0x0066B7ED`, then the same ordinary text insertion intake. See
+xivl-decomp:docs/resource/sqwt-number-input-pointer-edit.md, Ordinary
+ASCII text after the first digit, for the intake's read-only, routed
+handled-state and composition conditions.
+
+This result requires successful ordinary insertion and text delivery to
+the same owner. It leaves mixed text, other selections, composition,
+physical key delivery and later submission outside the case.
 
 ## Native cache loading
 
