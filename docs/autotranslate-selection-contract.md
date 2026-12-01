@@ -1418,11 +1418,30 @@ Mode 2 requires a nonnull manager from `0x0137788C` at `0x00CC121E`.
 operand. A null resource takes the `-11` return. For a ready resource,
 `0x00CC1273..0x00CC1299` computes the same width. The draw call at
 `0x00CC12EB` supplies a local rectangle with x/y from cursor +0x70/+0x74,
-that binary32 width and height operand +0x6C. The color input takes alpha
-from +0x84. The cursor advances by the truncated binary32 width after
-this draw at `0x00CC12FC..0x00CC1302`.
+that binary32 width and height operand +0x6C. The color input takes RGB
+from the binary32 constant 1.0 at `0x00F54F70` and current alpha from
++0x84 at `0x00CC1265..0x00CC126D`. The cursor advances by the truncated
+binary32 width after this draw at `0x00CC12FC..0x00CC1302`.
 
-The font setter `0x00CBFE50` writes the manager pointer. With a
+On the selected BitmapFont path, its draw interface enters
+`0x00CC2320` with receiver D and draw parameter pointer P. The setup
+stores mode 2 at `0x00CC2333` and calls the complete font's virtual
++8 through D+0x54 at `0x00CC233F`. Vtable cell `0x0110C19C` selects the
+composite height getter `0x00CABF90`. `0x00CC2345` stores that integer
+in D+0x6C, as the measure setups do. The eight-byte copy at
+`0x00CC2373..0x00CC2378` initializes D+0x84 from P+0x10. The marker
+reads the value in that lane at invocation.
+See xivl-decomp:docs/resource/bitmap-font-runtime-bridge-consumers.md,
+BR-03, and xivl-decomp:docs/resource/bitmap-font-edge-text-dispatch.md,
+TD-04. Ghidra disassembly and file-backed table reads establish these
+draw setup and consumer joins.
+
+The font setter `0x00CBFE50` writes the manager pointer at
+`0x00CBFE54`. Three literal code pointers to the setter occur at
+`0x0110C184`, `0x0110C424` and `0x0110DA24`. Each is slot +0x1C of
+the offset-4 draw interface of BitmapFont, OsFont or Font, respectively.
+A bounded file-backed scan found no direct E8/E9 targets to the setter.
+Its indirect caller and the assigned manager type remain open. With a
 RaptureTextureManager instance supplied, the established `0x00CA2170`
 resolver calls its +4 slot `0x004B6670`. Its numeric mapping selects
 resource `0x1C5901C2` for 450 and `0x1C5901C3` for 451. See
@@ -1440,10 +1459,10 @@ Both nonzero-alpha bounding boxes are x `[3,13)` and y `[0,32)`.
 | `0x1C5901C2` | 2080 | `a74de503e31ebc8e6ec31d5076ee9739ab6ce9b4d26dd6d85827bf7933ef40a6` |
 | `0x1C5901C3` | 2080 | `c09e518d3733dbf16201e9f37c5e4ad8d238e33183e3da7442a89682d7440f79` |
 
-The selected run's font height, current manager assignment, resource
-readiness, coordinate transforms and final composition remain runtime
-conditions. This static path defines local marker geometry and a resolved
-installed resource pair under the stated manager condition.
+The selected font, current manager assignment, resource readiness,
+coordinate transforms and final composition remain runtime conditions.
+This static path defines local marker geometry and a resolved installed
+resource pair under the stated manager condition.
 
 ### First accepted phrase and Backspace
 
