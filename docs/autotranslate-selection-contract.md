@@ -1441,10 +1441,37 @@ The font setter `0x00CBFE50` writes the manager pointer at
 `0x0110C184`, `0x0110C424` and `0x0110DA24`. Each is slot +0x1C of
 the offset-4 draw interface of BitmapFont, OsFont or Font, respectively.
 A bounded file-backed scan found no direct E8/E9 targets to the setter.
-Its indirect caller and the assigned manager type remain open. With a
-RaptureTextureManager instance supplied, the established `0x00CA2170`
-resolver calls its +4 slot `0x004B6670`. Its numeric mapping selects
-resource `0x1C5901C2` for 450 and `0x1C5901C3` for 451. See
+
+### World texture manager lifetime
+
+STATIC. SceneThreadImpl slot 10 at `0x004E8560` passes its +0x418
+module as argument 3 to the RaptureWorld constructor at `0x004E85CC`.
+The constructor stores it at W+0x54 at `0x0060C311`. The same world
+constructs its embedded RaptureTextureManager at W+0x58 through
+`0x0060C314 -> 0x0060CF60`, which installs table `0x00FB6D94` at
+`0x0060CF9C`. The module source is traced in
+xivl-decomp:docs/resource/sqwt-text-colour-lanes.md, Font module owner.
+
+`0x0060C36C..0x0060C377` asks the retained module's slot +8 for a
+font draw interface with arguments (raw scalar 0x10, selector 0).
+The RaptureFontModule slot at `0x00F8CBD8` takes this request through
+`0x004B2CB0 -> 0x00C973C0`. A null result skips the setter at
+`0x0060C379..0x0060C37B`. A nonnull result supplies the receiver for
+slot +0x1C and W+0x58 is its argument at `0x0060C381..0x0060C385`.
+The identified draw tables therefore write the world's embedded manager
+to the global cell on this admitted construction path.
+
+Normal RaptureWorld destruction through `0x0060DE80 -> 0x0060CC90`
+repeats the same lookup at `0x0060CD3D..0x0060CD48`. It skips a null
+result or passes zero to the same draw slot at `0x0060CD52..0x0060CD56`,
+before destroying W+0x58 at `0x0060CD96..0x0060CDA7`. That clear
+does not compare the current global with W+0x58. Among these two
+admitted paths the last setter wins. Ordering across worlds, constructor
+unwind and the active value at a particular draw remain unobserved.
+
+With this manager present, resolver `0x00CA2170` calls its +4 slot
+`0x004B6670`. Its numeric mapping selects resource `0x1C5901C2`
+for 450 and `0x1C5901C3` for 451. See
 xivl-decomp:docs/resource/sqwt-icon-control-textures.md, Numeric input and
 resource resolution, and xivl-decomp:docs/actor/player-nameplate-icons.md,
 Form and resource evidence.
