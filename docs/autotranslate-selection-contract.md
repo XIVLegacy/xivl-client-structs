@@ -1784,6 +1784,94 @@ Current callback and object identity, Lua argument conversion, the
 native owner and delivery phase remain conditions. No live original
 submission or delivery was observed.
 
+### Ordinary root-sheet phrases in English Say
+
+This case extends the [stock PressEnter path](#enter-to-lua-contract) from
+a single accepted ordinary phrase in an otherwise empty draft. It uses the
+complete ready English registry from
+[Conditional initial registry](#conditional-initial-registry), the current
+stock LogWidget owner, an ordinary callback and Say mode.
+
+STATIC. Each admitted root-sheet `@` header constructs its CategoryData
+with descriptor index 0 (`0x00C9D760..0x00C9D7A6`). The ordinary append
+at `0x00CB40B3..0x00CB40CE` retains
+`(nativeKey << 7) | (categoryCode & 0x7F)` alongside the raw display
+vector. `0x00C9BC9E..0x00C9BD35` sign-extends the low seven bits and
+passes those and the unsigned upper bits as the two `fixed` arguments.
+The 17 root-sheet codes in the English table are within the nonnegative
+ordinary range. The measured key can be passed unchanged through the
+mode-zero registry query `0x00C9FFEF` while that code still names its
+descriptor-zero object and the ready provider still selects English
+logical field 4. The header key and the selected row's vector index are
+separate from the native key.
+
+MEASURED. Reproduce this check using the definition and English backing
+identities under [Initial localized category display vector](#initial-localized-category-display-vector).
+Take the enabled keys from the matching nonempty offset spans, read
+logical fields 0, 1 and 4, and apply the root-sheet category and ordinary
+admission rules above. Encode each admitted pair with the AT-COMP-007
+numeric helper. The 695 controls are 26 six-byte, 19 seven-byte and 650
+eight-byte envelopes. The rows and control examples below identify each
+distinct key-operand form. No phrase strings are needed for these examples.
+
+| Category code | Native key | Key operand | Complete internal control |
+| ---: | ---: | --- | --- |
+| 0 | 102 | short | `02 2E 03 01 67 03` |
+| 1 | 207 | extended low lane | `02 2E 04 02 F0 CF 03` |
+| 4 | 512 | extended second lane | `02 2E 04 05 F1 02 03` |
+| 2 | 301 | extended two lanes | `02 2E 05 03 F2 01 2D 03` |
+
+STATIC. The editor inserts the unwrapped primary label between the
+retained markers and copies the fixed control into the marked record.
+The Text2 reconstruction copies that stored control over the display
+range. The whole control stays within the Enter parameter's counted
+substring and its `%s` source contains no NUL in these measured cases.
+AT-COMP-006, AT-COMP-008 and AT-ENTER-009 own these paths. Native cleaner
+`0x00C99AF0` accepts the admitted short or extended widths and tests their
+sum against the payload length. The cleaner at
+`0x00C99CAA..0x00C99CD2` checks the terminal byte at the length-derived
+position and copies the complete envelope. Internal bytes `02` or `03`
+do not end that copy. The Map prefix fits the complete count because it
+is within `0x200` and ends with the one-byte `03` character considered by
+`0x00447C04..0x00447C43`.
+
+STATIC. The mode-zero formatter compares byte 1 of its returned string
+against ASCII period at `0x00C9FFF6..0x00CA0002`. Equality skips the
+case call. With the English language receiver, `0x00D34E34..0x00D34E47`
+calls `0x00445220(1,0,0,null,0)` and the lowercase initial ASCII byte is
+changed by `0x004452C5..0x004452CA`. Among the 695 installed values,
+54 are changed and keys 1609 and 1610 use the period bypass. The other
+639 are unchanged. The case step adds no punctuation and does not
+change the retained editor display. The Say parser uses the resulting
+value after its marker-removing TextCleaner. For the local log, the
+same formatter appends both markers, and tag-1 body substitution in
+the named or unnamed Say row appends those bytes directly. See
+xivl-decomp:docs/resource/logcontrol-line-format.md, LF-04 and Fixed
+phrase row fitting and paint.
+
+MEASURED. All 123 admitted values of category code 9 begin with ASCII
+slash. The other 572 begin with a non-space, non-slash byte after the
+formatter and satisfy the nonempty checks following marker removal.
+This subset contains 26 six-byte, 18 seven-byte and 528 eight-byte
+controls. Across the 695 full controls, no control has NUL or contains
+any shipped pronoun needle or a `<sign[0-7]>` match. Three controls have
+an operand byte `0x3C`, so the complete needle matters. For example,
+key 316 in category 2 has operand `F2 01 3C` followed by the envelope
+terminator. Reproduce the checks with the fixed-control encodings and
+the needle spellings in xivl-client-scripts:docs/echo-pronoun-conversion.md,
+Ordered replacement preparation.
+
+INFERRED. The non-slash subset takes the same parser-decline branch at
+`0x0056E684..0x0056E687` as the first English phrase. The ordinary Lua
+pair of argument conversion and replacement preserves the complete
+control under the existing callback and helper conditions. Slash-leading
+category 9 reaches the command lookup at `0x0056E69F`. Its command
+resolution and resulting route remain outside this evidence. The active
+owner, mode, provider readiness, local log admission, retained row fitting
+and visible marker draw remain conditions. A mixed draft, external
+descriptor categories, a changed registry, receive-side interpretation and
+live original behavior are outside this case.
+
 ## Native cache loading
 
 AT-COMP-012 joins ExcelSubSheet construction to conditional row completion and
