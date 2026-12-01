@@ -1445,6 +1445,67 @@ readiness, coordinate transforms and final composition remain runtime
 conditions. This static path defines local marker geometry and a resolved
 installed resource pair under the stated manager condition.
 
+### First accepted phrase and Backspace
+
+STATIC, from Ghidra and file-backed llvm-objdump disassembly. This case starts in the writable editor with its document empty,
+CaretIndex 0, no selection or composition, and an admitted ordinary phrase
+selection through AT-COMP-006. Let B be the TextBox and D the
+CompletionDocument at B+0x1A70. The selected display bytes begin with the
+0x02 marker. The fixed control arrives separately at D+0x60.
+
+The input switch at `0x009586F6..0x00958708` uses byte map `0x009587E8`
+and table `0x009587D8`. Byte 0x02 enters the insertion branch at
+`0x00958775`. Its call at `0x009587B0` reaches WrapTextDocument
+virtual +0x14, cell `0x01077C80` -> `0x0098C180`, which forwards to
+D virtual +0x14, cell `0x00FC1758` -> `0x0066B400`.
+
+The LineTextDocument insertion returns a position plus the inserted document
+delta (`0x0098CBC7..0x0098CC0A`). `0x0066B47A..0x0066B484` recovers that
+delta. For a positive first insertion of N document units at position 0,
+D puts start 0 and length N in the retained control record at
+`0x0066B581..0x0066B5A2`. It returns position N at `0x0066B5D1`.
+`0x009587B4` writes that result to the caller's output and the admitted
+caret cell at B+0x1750 takes it at `0x00958DCF`. The caret is at the
+end of the marked range [0,N), in the same units as its bounds.
+
+An admitted ordinary byte-0x08 TextInput takes switch arm `0x0095870F`.
+With no selection and a positive caret N, `0x00958731` requests
+SelectionStart N and `0x0095873E` requests SelectionLength -1.
+`0x00958752` calls B virtual +0x11C with the empty string object at
+`0x01266B10`. B's cell `0x00FC16B0` selects `0x00958C80`, whose call at
+`0x00958D7D` reenters `0x009586C0`. Its empty-input branch calls
+`0x009585D0`, which passes N and N-1 to WrapTextDocument virtual +0x18
+at `0x00958605`. Cell `0x01077C84` -> `0x0098C1A0` forwards to
+D virtual +0x18, cell `0x00FC175C` -> `0x0066A880`.
+
+The erase method orders the endpoints at `0x0066A8AB..0x0066A8C1`.
+The overlap arm at `0x0066A93A..0x0066A983` widens [N-1,N) to
+[0,N). It retires the sole 0x5C record at `0x0066A9E6..0x0066A9F2`,
+then calls LineTextDocument virtual +0x18, cell `0x01077C24` ->
+`0x0098CC40`, at `0x0066AA20` with the expanded interval. It returns
+0 at `0x0066AAEB`. With ordinary writable cells the selection clears
+and the caret update stores 0. The one edit erases the display range
+with both markers and removes its retained fixed control.
+
+For ordinary Windows input, the callback switch at `0x00D3182E..0x00D3183C`
+maps WM_CHAR (0x0102) to cell `0x00D31A48` -> `0x00D319D5`.
+For value 0x08, it encodes byte 0x08 through `0x00445600` and posts
+keyboard record kind 4 through `0x004B4590` at `0x00D31A0E`. The
+admitted text-record arm `0x00552F35..0x00552FB3` uses descriptor
+`0x01356E40`, ID 0x57. The current-focus router at
+`0x0091ACBD..0x0091ACF8` forwards it as PreviewTextInput and TextInput.
+Input slot +0x88 of B's interface is `0x00FC14F4` ->
+`0x0066B5F0`. With completion depth zero and an empty or nonmatching
+character latch at B+0x1A6C, it can reach `0x0097A570` at
+`0x0066B7ED`, then the same ordinary text insertion intake. See
+xivl-decomp:docs/resource/sqwt-number-input-pointer-edit.md, Ordinary
+ASCII text after the first digit, for the intake's read-only, routed
+handled-state and composition conditions.
+
+This result requires successful ordinary insertion and text delivery to
+the same owner. It leaves mixed text, other selections, composition,
+physical key delivery and later submission outside the case.
+
 ## Native cache loading
 
 AT-COMP-012 joins ExcelSubSheet construction to conditional row completion and
