@@ -218,7 +218,7 @@ AT-LUA-005 pins the parser-declined script path from PressEnter A4_2 through
 processInputWordAnalyze and executeTextCommand to chat/chatDirect. The first
 explicit MyPlayer._chat argument is the result of convertPronouns, which can
 call the native _replaceMacroCodeString helper through replaceString. Byte
-identity between A4_2 and the _chat input remains unproved. The broader ordinary
+identity between A4_2 and the _chat input remains open for general input. The broader ordinary
 route is retained in manifests/text_command_ingress.json:ordinaryRoute.
 
 AT-ENTER-001 pins the native UILuaCommands.PressEnter command at 0x01344D44.
@@ -1699,6 +1699,90 @@ handled-state and composition conditions.
 This result requires successful ordinary insertion and text delivery to
 the same owner. It leaves mixed text, other selections, composition,
 physical key delivery and later submission outside the case.
+
+### First English fixed phrase submission
+
+This case begins with the admitted stock PressEnter path and a Text2 value
+containing only the `<fixed(0,101)>` control, whose internal bytes are
+`02 2E 03 01 66 03`. It requires the complete ready English Completion
+registry, the ordinary Lua callback and current say mode.
+
+STATIC. The parser constructor call at `0x004DC0B7` passes the owner's
+TextModule at +0x554. The constructor retains that pointer at parser+8
+at `0x0056D2F3` and constructs a TextCleaner at parser+0x0C with a null
+handler table at `0x0056D2F6..0x0056D303`. The parser thunk at
+`0x0075CCF0` obtains the owner's parser at +0x8BC through
+`0x004D7520`. The parser calls TextModule cells `0x01108F74` and
+`0x01108F78` at `0x0056E415` and `0x0056E41F`. The first
+returns TextModule+0x18 and leaves the output pointer on the stack.
+The second passes the original input, that parameter object and the
+temporary output through `0x00CA1D60 -> 0x00CA1D40 -> 0x00CB2760`.
+
+On the admitted mode-zero lookup described under Conditional initial
+registry, `0x00C9FFEF` queries the English primary value of key 101.
+The measured value starts with an ASCII uppercase letter and its second
+byte differs from a period. That branch calls the case helper at
+`0x00CA0015`, which leaves the initial uppercase byte in place.
+`0x00CA0025..0x00CA004F` appends the retained selector-0x1E prefix,
+that value and the retained suffix to the parser temporary.
+
+Parser call `0x0056E43B` cleans that temporary in place. Its null
+handler table leaves selector 0x1E unassigned at `0x00C9A00E`.
+The first flag is 1, so the null-slot branch at
+`0x00C99C55..0x00C99C6B` skips each marker. The admitted plain span
+reaches append at `0x00C99DC4`. `0x00C99EF2` copies the cleaned
+result back to the parser temporary. The follow-on space substitution
+and trailing-whitespace trim at `0x0056E4A4` and
+`0x0056E4FE..0x0056E527` act on a separate copy. The uppercase
+initial byte survives those operations. The original submitted string
+remains the separate parser input.
+
+INFERRED for that ready row. The first token from the cleaned temporary
+enters `0x0056E684` with an uppercase byte. The slash test declines
+at `0x0056E687` and returns AL 0 at `0x0056E96D`.
+`0x006FE334` selects the native nil-result path. The installed
+connector's `getTextCommandParameter` closure, `root/proto462`
+PCs 15-21, gives `chat` the original argument on a first nil
+result. This selects the ordinary fallback in
+manifests/text_command_ingress.json, ordinaryRoute.
+
+STATIC. Connector `root/proto126` PCs 0-21 reads current chat mode
+before resetting the temporary mode. `chatDirect` at `root/proto127`
+checks the input, returns early for say when the player reports dead,
+selects `say` for mode 1, and passes the result of
+`convertPronouns` to `_chat` at PCs 94-102. The stock
+`checkText` closure, `root/proto7` PCs 0-9, rejects exact nil
+and the empty string. The original connector LPB and decoded chunk
+identities are in xivl-client-scripts:docs/echo-pronoun-conversion.md,
+Source identity and checks.
+
+INFERRED for the matching Lua helper and native frames. Every prepared
+pronoun needle begins with ASCII `<`. The same is true of any
+`<sign[0-7]>` match under the ordinary string-library binding. The
+six input bytes contain no 0x3C. In the native control path,
+`0x006FF898` searches through `0x006BE5E0`, whose byte scan
+at `0x006BE632..0x006BE645` cannot find that first byte. The no-hit
+branch at `0x006FF8A2` skips the splice and copies the unmodified
+string at `0x006FF973..0x006FF988`. A nil replacement bypasses
+this native call and also preserves the string. If the converter
+helpers complete normally, the first `_chat` argument still holds
+the six-byte control. See xivl-client-scripts:docs/echo-pronoun-conversion.md,
+Ordered replacement preparation, and
+xivl-client-scripts:docs/echo-token-replacement.md, Guard, frame and results.
+
+The conditional native say route calls `0x0075BEF0` at
+`0x006E92ED`. With the low byte of argument 4 from `0x00763030` zero,
+the wrapper enters `0x004D8160` at `0x0075BFA0`.
+This owner requires its +0x174EC receiver and a successful
+RelativeElement cast before the TextCleaner call at `0x004D81FD`.
+That cleaner has the fixed-control handler described in AT-CHAT-002.
+The admitted six-byte control is shorter than the Map builder's
+0x200-byte copy bound. `0x004E0320` requires the object at receiver
++0x234 and that object's +0x70 connection before the send call at
+`0x004E048B`.
+Current callback and object identity, Lua argument conversion, the
+native owner and delivery phase remain conditions. No live original
+submission or delivery was observed.
 
 ## Native cache loading
 
