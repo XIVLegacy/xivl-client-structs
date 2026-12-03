@@ -131,6 +131,33 @@ A true result pushes the string object at 0x01377FF8 through
 generic type-name lookup at 0x00D09373. The complete set of
 userdata producers whose first word reaches that lookup is open.
 
+### Selected member production and retirement
+
+The [IndividualRef constructor record](../manifests/individualref_userdata.json)
+names the two callers of 0x00D11400. The engine bootstrap installs
+`__lge_getIndividualIndex` at
+0x00CD908E..0x00CD90A9. The literal is at 0x0110E878 and its
+closure is 0x00D098D0. This closure supplies engine +0x21C to
+0x00D11400 at 0x00D0996C..0x00D09973. A second caller at
+0x00D2B8F0..0x00D2B8F8 supplies the same owner field. That caller
+takes this branch when 0x00CE1AE0 returned zero.
+
+0x00D11400 retains a two-word value in an eight-byte object. It
+uses that object's address as the key inserted through 0x00D11940
+on owner +0x10 (0x00D11492..0x00D114AD). It then creates an
+eight-byte full userdata and stores the address at userdata +0x00
+(0x00D114B6..0x00D114C5). This is the address and tree tested by
+0x00D11170, so a successful insertion yields the `member` type
+while the entry remains present. The second caller is also listed in
+the [work descriptor slots](work-binder-native-contract.md).
+
+The metatable installs 0x00D112B0 as `__gc` at
+0x00D1150F..0x00D1152F. The callback reads the userdata, loads the
+owner from engine +0x21C and passes the key by address to 0x00D0EC30
+on owner +0x10 (0x00D112F0..0x00D1130A). That call is the registry
+removal before the stored two-word value is released or returned to
+the owner's free storage.
+
 ## Script boundary
 
 The selected native paths support a missing-argument diagnostic when an
