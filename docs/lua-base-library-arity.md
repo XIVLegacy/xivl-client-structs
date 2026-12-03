@@ -86,6 +86,29 @@ function, the latter dispatches to `0x00DCF9C0` with error status 2.
 Diagnostic context ownership, error protection and propagation remain separate
 from this argument-count result.
 
+### Registered actor and class tables
+
+The LGE override first tests a present argument as a Lua table
+(0x00D092F3..0x00D09302). For a table, 0x00D0930B calls
+[the table-record lookup](global-native-contract.md) at 0x00CD77D0.
+That function uses the light-userdata key stored at 0x0130D4E0
+(0x00010000), checks the retrieved value as userdata and reads its stored
+record pointer (0x00CD77FC..0x00CD783E).
+
+With a nonnull record, 0x00D09316 calls 0x00CE16C0. That helper
+accepts record +0x08 equal to any of the three dwords at 0x0130D4FC,
+0x0130D500 and 0x0130D504. Their retained values are 0x00010008,
+0x00010009 and 0x0001000A. A match selects the literal "actor" at
+0x0110F0F8. A different tag selects "class" at 0x0110F100.
+Both paths push the selected string through 0x00CF3360 and return one
+result (0x00D0931B..0x00D0932F, 0x00D09383..0x00D093AE).
+A null table record takes the generic type-name lookup at 0x00D09373.
+
+These table branches were checked with bounded disassembly and
+independent virtual-address reads of the authenticated PE's data.
+The argument's underlying Lua table tag, the returned LGE type name
+and the registered object's liveness are distinct contracts.
+
 ## Script boundary
 
 The selected native paths support a missing-argument diagnostic when an
