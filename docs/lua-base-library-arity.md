@@ -109,6 +109,28 @@ independent virtual-address reads of the authenticated PE's data.
 The argument's underlying Lua table tag, the returned LGE type name
 and the registered object's liveness are distinct contracts.
 
+### Userdata recognized as a member
+
+On the non-table branch, 0x00D09335 calls the userdata test at
+0x00CF37A0. The underlying test at 0x00DCDDC0 accepts Lua tags 7
+and 2. At 0x00D09344, 0x00CF3620 retrieves the address for the
+first argument. The branch requires both this address and its first
+word to be nonzero.
+
+At 0x00D0935A the override passes the first word to 0x00D11170
+with the owner from engine +0x21C. The helper looks up the word
+through 0x0062F320 on owner +0x10. On the normal return path,
+the helper compares the lookup result's second word with the
+sentinel at owner +0x14 and returns true if they differ
+(0x00D1119E..0x00D111A3).
+
+A true result pushes the string object at 0x01377FF8 through
+0x00CF3340 and returns one value. The initializer at
+0x00F2D370..0x00F2D390 constructs that object from the literal
+"member" at 0x0110F1B8. The failed tests in the override use the
+generic type-name lookup at 0x00D09373. The complete set of
+userdata producers whose first word reaches that lookup is open.
+
 ## Script boundary
 
 The selected native paths support a missing-argument diagnostic when an
