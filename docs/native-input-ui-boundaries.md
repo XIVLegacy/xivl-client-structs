@@ -1935,18 +1935,29 @@ to `_sendStoryboardCommand(self, nil, targetName, command, param1, param2)`,
 with the widget's `widgetName` as the target name, initialized as
 `"Window_" .. formName` (lines 60-63).
 
-The native wrapper `0x006EBF30` reads two string cells (`0x006EBF9E`,
-`0x006EBFD6`), types the next cell (`0x006EBFFF`) and takes the one-integer
-path at `0x006EC1BB`, then calls `FUN_006EBE80` (`0x006EC1EA`). That helper
-tests the first cell's intermediate tag (`0x006EBEB4`). Tag 6 calls
-`FUN_0075BAD0` (`0x006EBED0`), which reaches `FUN_005355C0` through
-`FUN_00535670` (`0x0075BAEF`, `0x00535684`) with the empty context string;
-other tags reach it through `FUN_0075BB00` (`0x006EBF1B`, `0x0075BB24`). That
-tag 6 is the script's leading nil is inferred from the argument shape.
+The [boot registration](boot-native-call-contract.md#storyboard-commands)
+installs native callback `0x006DED90`. The registrar `0x00743550`
+supplies the callback at `0x00743587`, names the command at
+`0x00743639` and calls installation at `0x00743669`. The
+[binding-map registration](binding-map-native-contract.md#registered-key)
+appends the engine `_cpp` suffix. The callback dispatches through
+receiver slot `+0x94`, which selects `0x006EBF30` on the WidgetBase
+and DesktopWidget tables. These VAs are from the pinned executable,
+checked by LLVM objdump and the original tables.
+
+The wrapper reads two string cells (`0x006EBF9E`, `0x006EBFD6`),
+types the next cell (`0x006EBFFF`) and takes the one-integer path
+at `0x006EC1BB`, then calls `0x006EBE80` (`0x006EC1EA`).
+The helper tests the first cell's intermediate tag (`0x006EBEB4`).
+The [native argument marshaller](widget-native-call-contract.md)
+writes tag 6 for the leading nil. That arm calls `0x0075BAD0`
+(`0x006EBED0`), which reaches `0x005355C0` through `0x00535670`
+(`0x0075BAEF`, `0x00535684`) with the empty context string.
+Other tags reach it through `0x0075BB00` (`0x006EBF1B`,
+`0x0075BB24`).
 
 Unproved:
 
-- the registration binding `_sendStoryboardCommand_cpp` to `0x006EBF30`;
 - that static widget 7 is `Window_ActionMenuWidget`;
 - which binding, gesture and key produce ShortCutAction and each integer;
 - which handler in this sequence sends any resulting server request.
