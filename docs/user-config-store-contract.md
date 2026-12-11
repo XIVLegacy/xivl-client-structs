@@ -256,10 +256,13 @@ second in parentheses where they differ.
 
 24 keys: chat log filters, titles and enable flags.
 
-Keys 0 to 7 are the filter strings, keys 8 to 15 the title strings and keys 16 to 23
-the enable flags of eight log tabs. Four `DesktopWidget` methods of
-`widget/desktopwidget_connector` pass Lua group 6 with a key computed from a
-log index.
+The native constructor registers `log_filter1` through `log_filter8` at keys
+0 to 7, `log_title1` through `log_title8` at keys 8 to 15, and the enable flags
+at keys 16 to 23. The shipped `DesktopWidget` script addresses titles at Lua
+key `1 + index`, the slash-delimited category data at `9 + index`, and tab
+enablement at `17 + index`. Each call uses Lua group 6. The table preserves
+the native registration names.
+[Desktop script key roles](https://github.com/XIVLegacy/xivl-client-scripts/blob/c1ec92fef5bc00b77242b736a2be85ea85eb5251/docs/log-setting-widget-contract.md#desktop-log-configuration).
 
 | Key | Lua key | Name | Type | Min | Max | Default |
 | ---: | ---: | --- | --- | ---: | ---: | ---: |
