@@ -41,6 +41,7 @@ another 16-byte header, so its extent is `L+16`.
 | `0x01DD` | 280 | 264 | Player-search tagged filters |
 | `0x01DE` | 80 | 64 | ItemSearchDirectPurchaseWidget request |
 | `0x01DF` | 296 | 280 | ItemSearchListWidget request |
+| `0x01C3` | 464 | 448 | Recruitment posting |
 | `0x01C6` | 40 | 24 | Recruitment acceptance key |
 | `0x01C7` | 72 | 56 | Recruitment search controls |
 
@@ -153,6 +154,36 @@ application extent remain unresolved.
 The native retail client therefore has an actual recruitment-list and
 acceptance-answer route on `0x01C7` and `0x01C6`. Server-side recruitment
 rules and a live successful acceptance are outside this static contract.
+
+## Recruitment posting
+
+Native `FUN_004BBEA0` reads `PcMatchingFindWidget` controls into a record and
+passes it to `FUN_004B7A20`, call site `0x004BD13B`. `FUN_004CFD10` copies the
+record into the builder for `0x01C3` in order, so each record offset equals the
+application offset. Numbers are parsed in base 10 by `FUN_004555A0`.
+
+| Application offset | Width | Control and property |
+| ---: | --- | --- |
+| `+0x00` | u32 | `ComboBox_Purpose`, `IntData.Value2` |
+| `+0x04` | u32 | `ComboBox_Place`, `IntData.Value2` |
+| `+0x08` | u32 | `ComboBox_GLName`, `IntData.Value2` |
+| `+0x3C` | 384 bytes | block filled from `TextBox_Comment`, `Text` |
+
+Four slots follow one another at a stride of `0x0C`, starting at `+0x0C`,
+`+0x18`, `+0x24` and `+0x30`. For slot `N`:
+
+| Slot offset | Width | Control and property |
+| ---: | --- | --- |
+| `+0x00` | u32 | `ComboBox_Skill_N`, `IntData.Value2`, the skill category |
+| `+0x04` | u32 | `ComboBox_Skill_N`, `IntData.Value3`, the class or job |
+| `+0x08` | u8 | `CustomControl_RankFrom_N`, `Value` |
+| `+0x09` | u8 | `CustomControl_RankTo_N`, `Value` |
+| `+0x0A` | u8 | `CustomControl_NumberOfPeople_N`, `Value` |
+
+The fourth byte of each slot and application `+0x1BC..+0x1BF` have no
+established write. The category and class meanings of the two skill values
+follow the control's use and were not traced to the list producer. The comment
+encoding and the server's handling of the posting are not established.
 
 ## Result Region mask composition
 
