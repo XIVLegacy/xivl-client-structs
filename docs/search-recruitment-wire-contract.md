@@ -160,14 +160,16 @@ rules and a live successful acceptance are outside this static contract.
 Native `FUN_004BBEA0` reads `PcMatchingFindWidget` controls into a record and
 passes it to `FUN_004B7A20`, call site `0x004BD13B`. `FUN_004CFD10` copies the
 record into the builder for `0x01C3` in order, so each record offset equals the
-application offset. Numbers are parsed in base 10 by `FUN_004555A0`.
+application offset. Numbers are parsed in base 10 by `FUN_004555A0`. The path
+runs when the operation state is 0 and `Button_Operate` property
+`IntData.Value2` is 3. It first zero-fills the whole `0x1C0`-byte record.
 
 | Application offset | Width | Control and property |
 | ---: | --- | --- |
 | `+0x00` | u32 | `ComboBox_Purpose`, `IntData.Value2` |
 | `+0x04` | u32 | `ComboBox_Place`, `IntData.Value2` |
 | `+0x08` | u32 | `ComboBox_GLName`, `IntData.Value2` |
-| `+0x3C` | 384 bytes | block filled from `TextBox_Comment`, `Text` |
+| `+0x3C` | 384 bytes | comment bytes from `TextBox_Comment`, `Text` |
 
 Four slots follow one another at a stride of `0x0C`, starting at `+0x0C`,
 `+0x18`, `+0x24` and `+0x30`. For slot `N`:
@@ -180,8 +182,11 @@ Four slots follow one another at a stride of `0x0C`, starting at `+0x0C`,
 | `+0x09` | u8 | `CustomControl_RankTo_N`, `Value` |
 | `+0x0A` | u8 | `CustomControl_NumberOfPeople_N`, `Value` |
 
-The fourth byte of each slot and application `+0x1BC..+0x1BF` have no
-established write. The category and class meanings of the two skill values
+The comment copy at `0x004BC3A3` runs when the call to `0x00C99E40` returns
+nonzero and the converted length is below `0x180`. It copies that length, so
+the rest of the block stays zero. Otherwise the whole block stays zero. The
+fourth byte of each slot and application `+0x1BC..+0x1BF` receive no later
+write and remain zero. The category and class meanings of the two skill values
 follow the control's use and were not traced to the list producer. The comment
 encoding and the server's handling of the posting are not established.
 
