@@ -323,6 +323,40 @@ callers show shared movement state machinery, not an action taxonomy. Unknown
 contexts must retain normal movement until the launcher observes the native
 state and resulting action/cast behavior.
 
+## Clip record duration and scale
+
+Re-decompilation of the three producer entries `FUN_008283D0`, `FUN_008286A0`
+and `FUN_00828D70` (same executable identity as above) fixes the record field
+and the scale that the `CVTSI2SS` and `CVTTSD2SI` ranges above only show as
+registers. This section is observation of the decompiled reads, not live
+acceptance.
+
+- The record: each entry reads the clip record pointer `D` from clip object
+  word `+0x14`. The binding byte at `D+3` selects the bound actor through
+  `FUN_00A1FFA0` (the same lookup for all three entries), and the entry acts
+  only when that binding's virtual slot `+0x1C` answers nonzero and its
+  `IActor` to `CharaActor` RTTI cast (virtual slot `+0x5C`) succeeds.
+- The duration is the signed 32-bit integer at `D+0x10`. It is converted to
+  float, multiplied by a scale float and truncated toward zero before the
+  integer wrapper call (`FUN_0065ED30` and `FUN_0065EDC0` for the client clip,
+  `FUN_0065ED60` for the server clip, `FUN_0065EDC0` alone for the action-keep
+  clip).
+- The scale is the float `DAT_00F54F70`, whose retail image bytes are
+  `00 00 80 3F` (`1.0f`), unless the object that
+  `[[FUN_00A20070()+0xF0] virtual slot +0x6C]()` returns holds a float at
+  `+0x10` above `DAT_01086650` (`0.0f`). In that case the scale is the double
+  `DAT_00F598A0` (bytes `00 00 00 00 00 00 F0 3F`, `1.0`) divided by that
+  float. The identity of that rate object and its value in play are
+  unresolved.
+- The three entries share this scale shape, so the client clip writes
+  `+0x1CC` and `+0x22C`, the server clip writes `+0x1D4`, and the action-keep
+  clip writes `+0x22C` only.
+- Blocked consequence: in `FUN_007AFD90`, a positive selected timer sets the
+  block flag, and the code after it (`0x007AFEC4-0x007AFEE9`) clears
+  controller flag bit `0x8` and zeroes `+0x1A0` before the state-transition
+  code reads them. The label of `+0x1A0` as the requested movement level is an
+  inference.
+
 ## Adoption map
 
 The public observation boundary is the actor's embedded movement controller at
