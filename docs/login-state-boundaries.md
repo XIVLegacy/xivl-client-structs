@@ -366,6 +366,68 @@ Keyboard focus, pad routing, a modal token, and an update serial are therefore
 manual intervention or invalidation observations, not proof that a login
 operation is active.
 
+## Lobby request state machine
+
+These observations come from Ghidra 12.1.4 disassembly and cross references
+through the `ghidra` CLI, caller searches with zword and mapped PE reads of the
+image in [Binary and method](#binary-and-method). C is the lobby client mixin.
+The channel is connected when C `+0x08` is nonzero and its dword `+0x8C` is 3,
+4 or 5. `0x00DA4660` tests this.
+
+### Request entry points
+
+| Request | Caller | Entry point | Step list after the init and lobby login steps |
+| --- | --- | --- | --- |
+| lobby login | `0x004E0690`, `0x004E0790`, and the lobby login step at `0x00DA7154` | `0x00DA55C0` | none |
+| service login | `0x004DFB20` | `0x00DA5A00` | service login |
+| game login | `0x004E0890` through `0x00DA7190` | `0x00DA5D60` | service login, game login |
+| character operation | `0x004DFBA0` and the sibling callers of `0x00DA60C0` | `0x00DA60C0` | service login, character operation |
+
+The NetworkModule callers test `0x00DA4660` first and call nothing when it
+fails. Each entry point then closes a connection older than the
+[connection age limit](https://github.com/XIVLegacy/xivl-decomp/blob/main/docs/net/lobby-client-timing.md).
+With the channel connected it creates its operation directly. Otherwise it
+builds a step list at C `+0x44` and resets the index at C `+0x40`. The step
+classes are `InitOperationStep`, `LobbyLoginOperationStep`,
+`ServiceLoginOperationStep`, `GameLoginOperationStep` and
+`LobbyCharaOperationStep`. A request that needs a list is refused while the
+list is non-empty.
+
+INFERRED. A request reaches the step list through a NetworkModule caller only
+when the age limit has just closed its connection. The server then sees the
+lobby login again, followed by the service login for a game login or character
+operation, before the requested operation. A channel that is already not
+connected makes the NetworkModule caller send nothing.
+
+The tick `0x00DA6690` advances the index when the current step's byte `+0x0D`
+is set, starts the next step through virtual `+0x58`, and destroys the list
+after the last step.
+
+### Operations
+
+The direct path keeps operations in the map at C `+0x1A8`. `0x00DA5300` erases
+one operation whose state `+0x10` is 3 or 5 and returns true while the map is
+still non-empty. A creator such as `0x00DA5FD0` refuses when it returns true.
+The tick also calls it.
+
+| Operation `+0x10` | Set by |
+| ---: | --- |
+| 1 | the constructor `0x00DAD770` |
+| 2 | a successful send in `0x00DA9230`, while the reply is awaited |
+| 3 | a timeout, a reply handler that returns false, or a handled error reply |
+| 4 | a handler that stores it |
+
+The reply handler `0x00DAD8F0` leaves state 2 in place when the parser returns
+true, so the operation goes on waiting. The shared error reply handler
+`0x00DAD7B0` stores 4 and returns false, and `0x00DAD8F0` rewrites that 4 to 3.
+
+The game login parser `0x00DA64B0` has one return and returns zero. The
+`parser-false` path through `0x00DA5110` described on this page is therefore
+the path of every parsed `s2c 0x000F`.
+
+Which paths other than the tick destroy a step list after an error reply is
+not established.
+
 ## World-ready boundary
 
 The s2c `0x000F` result closes the lobby GameLogin response loop, but it does
