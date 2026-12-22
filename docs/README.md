@@ -41,6 +41,8 @@ canonical records, generated views and frozen investigations.
 - [KeyConfig.Save native command boundary](keyconfig-save-command-contract.md) -
   constructed command/handler identity, stored-owner call and the remaining
   Lua/named-control binding.
+- [Director hamlet score wait native](director-hamlet-score-wait.md) -
+  the registered director wait whose callback does nothing.
 - [Action movement wait](action-movement-wait.md) - native timer producers,
   consumers, and action eligibility limits.
 - [Login state boundaries](login-state-boundaries.md) - roster projection,
