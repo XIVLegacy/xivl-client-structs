@@ -285,9 +285,9 @@ subtraction, since the stored high dword at `+0x1C` is 0. It stays 0 until
 treats a negative duration as larger than the elapsed value, so the poll keeps
 reporting waiting. After a tick wrap the elapsed high dword equals the
 negative duration's and the low dword compare decides. Both are `INFERRED`
-from the compares. Whether the per-thread
-timer scheduler `0x00CEF510` that the client architecture page names also acts
-on a `_wait` thread was not traced.
+from the compares. The timer scheduler
+`0x00CEF510` does not resume a `_wait` thread. It fires
+[`_onLoop` intervals](https://github.com/XIVLegacy/xivl-decomp/blob/main/docs/script/loop-interval-scheduler.md).
 
 ## Item packages
 
@@ -440,8 +440,7 @@ and
 ## Open
 
 - The run-time behavior of a null chara after the identity lookup.
-- The Lua yield exit behind the branch at `0x00D19DE4` and the relation
-  between the update loop and the timer scheduler `0x00CEF510`.
+- The Lua yield exit behind the branch at `0x00D19DE4`.
 - The control creation in `0x006E2770`, the variant byte at `ItemBase` `+0x70`,
   the tree at manager `+0x14`, the package numbering, the install of a built
   item into its package slot and the `_getExtendedTemporary*` siblings.
