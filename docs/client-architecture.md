@@ -1128,7 +1128,12 @@ owner of the per-instance class-identity fields used throughout this
 dispatch surface - not `LuaControl` or `CharaBase`, both of which are
 too small to hold those field offsets). The millisecond-scheduled path
 uses a separate dispatch core, `FUN_00CCEAC0` (BCS-Y-1697), routing through
-4 callback-type branches. It is the mechanism behind `_onTimer`. The tick
+4 callback-type branches. It calls
+[`_onLoop` intervals](https://github.com/XIVLegacy/xivl-decomp/blob/main/docs/script/loop-interval-scheduler.md).
+`_onTimer` expiry does not use it. It comes from the other scheduled path,
+`0x00CF63E0`, through `0x00CCF7D0`, see
+[common timer expiry](https://github.com/XIVLegacy/xivl-decomp/blob/main/docs/script/timed-inform-widgets.md#common-timer-expiry-and-_ontimer).
+The tick
 chain that drives all of this is Scene-driven, not a raw per-frame call:
 `Application::Scene::SceneThreadImpl` embeds a
 `Sqex::Thread::Queue<ScenePacket>` message channel (vftable 0x00F931C0);
