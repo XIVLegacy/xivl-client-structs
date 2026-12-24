@@ -123,7 +123,9 @@ conversion.
 Seven script sites call the native and none uses a result. The constants are 1 in `AreaBaseClass`,
 `InstanceRaidBaseClass`, `DesktopWidget` and `CommandDebuggerDEV`, 10 in `MapObjFireworks` and 0.1 in
 `WidgetBaseClass`. `DebugBaseClass.setLoopInterval` forwards its varargs. Six of the seven scripts define `_onLoop`.
-That the vector holds the intervals at which `_onLoop` runs is `INFERRED`, and the reader of the vector is open.
+The vector holds the intervals at which `_onLoop` runs (`STATIC`). Its reader
+is on the
+[interval scheduler](https://github.com/XIVLegacy/xivl-decomp/blob/main/docs/script/loop-interval-scheduler.md) page.
 
 ## Lists
 
@@ -337,7 +339,6 @@ The manifest `hostContract` lists the obligations in full.
 
 - The `_group` row values for the `CompanyGroup` and `RetainerGroup` kinds, and the reader of the word columns.
 - The server side resolution of the cut scene path that the serverbound `0x00CE` record carries.
-- The reader of the loop interval vector and the `_onLoop` firer.
 - The values of the attribute type bytes at `0x013599D1` and `0x013599DC`.
 - The data maker names that the widget forms declare and the bindings that read `Count`, `FilteredCount` and
   `FilteredIndex`.

@@ -910,6 +910,9 @@ and a bool) and `0x0073CF80` (two `Utf8String` and two int entries).
 
 ## Touch attributes
 
+The producer of the touch byte and the `_onTouch` call are on
+[contextual touch attributes](https://github.com/XIVLegacy/xivl-decomp/blob/main/docs/actor/contextual-touch-attributes.md).
+
 `_setTouchAttribute` and `_isTouching` are thunks through slots `0x148` and
 `0x14C` of the receiver vftable. The `PlayerBase` cells `0x00FD5F4C` and
 `0x00FD5F50` hold `0x00776340`, which is `ret 4`, so a `PlayerBase` receiver that

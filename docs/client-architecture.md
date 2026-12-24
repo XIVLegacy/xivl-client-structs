@@ -880,9 +880,11 @@ binary:
    universal Lua-side N-API dispatcher `FUN_00D08000` (BCS-Y-0495); its
    yield path `FUN_00D04DA0` (BCS-Y-0496) is not a specific API - it runs
    for every registered-method call and yields when the native impl signals
-   it. The resume side is the per-thread timer scheduler `FUN_00CEF510`
-   (BCS-Y-0497) firing `FUN_00CCEAC0` (BCS-Y-0498) when a thread's
-   wait-deadline expires.
+   it. The resume side of `_wait` is the update loop `0x00CF1B50`, see
+   [scheduler and item natives](scheduler-item-native-contract.md). The timer
+   scheduler `FUN_00CEF510` (BCS-Y-0497) with `FUN_00CCEAC0` (BCS-Y-0498) is
+   not a resume path. It calls `_onLoop` at each stored interval, see the
+   [interval scheduler](https://github.com/XIVLegacy/xivl-decomp/blob/main/docs/script/loop-interval-scheduler.md).
 3. **Public Resume API.** `Component::Lua::GameEngine::LuaThreadImpl::Resume`
    at `FUN_00CCF290` (BCS-Y-0479, confirmed by diagnostic string).
 

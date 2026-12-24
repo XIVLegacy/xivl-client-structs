@@ -324,6 +324,8 @@ the group plus 1 and the slot, followed by one of the literals `x`, `y`, `w`
 and `h`. Key `4 * (slot - 1) + n` takes the part `x`, `y`, `w` or `h` for `n`
 0 to 3. Every record has range -10000 to 10000 and default -1, which makes
 192 records. The natives of the desktop contracts do not address this store.
+Its window position writer, save triggers and gate byte are on
+[window position persistence](https://github.com/XIVLegacy/xivl-decomp/blob/main/docs/resource/window-position-persistence.md).
 
 ## System store
 
