@@ -441,8 +441,10 @@ tab and line feed.
   not established by the static source-key transport above.
 - The identity of the fourth constructor argument as the system store rests
   on its group 9 key 12 record.
-- The load path of the system store and whether `config.sys` is its file
-  were not traced.
+- The load path of the system store is traced only for the startup
+  `config.sys` reader, which writes group 9 keys 0 to 5, 9 and 10. The
+  [direct startup joins](https://github.com/XIVLegacy/xivl-decomp/blob/main/docs/input/system-configuration-consumers.md#direct-startup-joins)
+  own those writes. Any other source of the store was not traced.
 - The constructor at `0x00860A70` registers a character record in a
   `Config` store with `version` and `appearancetype_` keys. It is not a
   user config store and its rows are not recorded.

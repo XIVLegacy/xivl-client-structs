@@ -163,10 +163,10 @@
         {
           "index": 0,
           "stackOperator": "Utf8String",
-          "handlerRead": "A nil cell, tag 6, substitutes the empty string object at 0x01377E78. Any other cell goes through 0x0071CE70 tag 3.",
+          "handlerRead": "A nil cell, tag 6, substitutes the string at 0x01377E78, built from __lge_anonymous (0x00F2CEC6..0x00F2CED0). Any other cell goes through 0x0071CE70 tag 3.",
           "role": "Instance name.",
           "roleTier": "STATIC",
-          "note": "An empty or nil name asks the creation core to generate a name. A missing argument is padded with a tag 6 cell by the marshaller."
+          "note": "A nil name asks the creation core to generate a name. An empty name gets an identity only and publishes no global. A missing argument is padded with a tag 6 cell by the marshaller."
         },
         {
           "index": 1,
@@ -616,7 +616,7 @@
         },
         {
           "tier": "STATIC",
-          "claim": "An empty name makes 0x00CDCBA0 call 0x00CD7690 with the kind tag cell 0x0130D4FC to obtain an identity. A name equal to the empty string object at 0x01377E78 goes through 0x00CDC940 with the same cell. An explicit name has its first character tested against a to z and underscore. A failure reports through 0x00CD55A0 and the core goes on. 0x00CD7970 then takes the kind tag cell and the name and returns an identity, or 0 on failure.",
+          "claim": "An empty name makes 0x00CDCBA0 call 0x00CD7690 with the kind tag cell 0x0130D4FC to obtain an identity. A name equal to the string __lge_anonymous at 0x01377E78, and so a nil name cell, goes through 0x00CDC940 with the same cell. An explicit name has its first character tested against a to z and underscore. A failure reports through 0x00CD55A0 and the core goes on. 0x00CD7970 then takes the kind tag cell and the name and returns an identity, or 0 on failure.",
           "locators": [
             "0x00CDCCEB",
             "0x00CDCD16",
@@ -656,7 +656,7 @@
         },
         {
           "tier": "STATIC",
-          "claim": "Explicit-name creation publishes the control as a Lua global by a raw set. The registration step 0x00CD7970 pushes the name and reads the globals table (0x00CF3A50 passes index 0xFFFFD8EE to 0x00DCE460, the lua_rawget shape). A result that is not nil makes it return 0 at 0x00CD79AF, which sends the creation core to its failure tail, so creation fails when the global is already set. Otherwise it calls 0x00CD7690, which creates the instance table and stores it in the registry pool under the new identity. It then fetches that table from the pool (0x00CF3AB0, 0x00CF32C0, 0x00CF3460) and sets globals[name] to it through 0x00CF3A70, which passes the same index to 0x00DCE680, the lua_rawset shape that pops key and value, at 0x00CD79CE..0x00CD7A13. The raw set bypasses the __newindex only root metatable of manifests/global_native_call_contract.json. A name whose first byte is 0 skips both the test and the store (0x00CD7980, 0x00CD79CC). 0x00CD7690 itself stores nothing in the globals table, so an empty name publishes no global. 0x00CDC940, the route for a name equal to the empty string object, builds a generated name and publishes it by the same get, nil test and set sequence (0x00CDCA6F..0x00CDCAF4), or calls 0x00CDE860 with 0 in place of the identity when the global is already set (0x00CDCA9B..0x00CDCAB6). Whether a Lua call can reach that route was not examined. The relation between the instance table in the global and the LuaControl* value that the return pushes through 0x00748B30 was not compared.",
+          "claim": "Explicit-name creation publishes the control as a Lua global by a raw set. The registration step 0x00CD7970 pushes the name and reads the globals table (0x00CF3A50 passes index 0xFFFFD8EE to 0x00DCE460, the lua_rawget shape). A result that is not nil makes it return 0 at 0x00CD79AF, which sends the creation core to its failure tail, so creation fails when the global is already set. Otherwise it calls 0x00CD7690, which creates the instance table and stores it in the registry pool under the new identity. It then fetches that table from the pool (0x00CF3AB0, 0x00CF32C0, 0x00CF3460) and sets globals[name] to it through 0x00CF3A70, which passes the same index to 0x00DCE680, the lua_rawset shape that pops key and value, at 0x00CD79CE..0x00CD7A13. The raw set bypasses the __newindex only root metatable of manifests/global_native_call_contract.json. A name whose first byte is 0 skips both the test and the store (0x00CD7980, 0x00CD79CC). 0x00CD7690 itself stores nothing in the globals table, so an empty name publishes no global. 0x00CDC940, the route for the name __lge_anonymous, builds a generated name that starts with _anonymous (0x00CDC9B1) and publishes it by the same get, nil test and set sequence (0x00CDCA6F..0x00CDCAF4), or calls 0x00CDE860 with 0 in place of the identity when the global is already set (0x00CDCA9B..0x00CDCAB6). A nil name cell reaches that route. The relation between the instance table in the global and the LuaControl* value that the return pushes through 0x00748B30 was not compared.",
           "locators": [
             "0x00CD7970",
             "0x00CD7985",
@@ -971,13 +971,13 @@
       "scope": "All kinds",
       "tier": "STATIC",
       "obligations": [
-        "Read the name (nil or empty means generate one), the class name, the reuse flag (nil means false) and the payload from the fourth cell on.",
+        "Read the name (nil means generate one, empty means no name), the class name, the reuse flag (nil means false) and the payload from the fourth cell on.",
         "Run only from a yieldable coroutine and park it on every branch except a ready existing control.",
         "With the reuse flag true and a registered name, return that control without examining its class or the payload. Park first when it is not ready.",
         "Look up the class prototype by class name. Refuse a class whose record has +0x7B clear: the 24 native BaseClass names and every class a script defines with _defineBaseClass, AskBaseClass among them. A class defined with _defineClass is creatable.",
         "Fail the creation when an explicit name is already non-nil in the Lua globals table or already registered. Retail returns a null control from the core and then meets the unchecked null tail (CALIBRATION). Failing a call cleanly is AUTHORED host policy.",
         "Create a control of the native kind of the prototype. Refuse the kinds without a creator as AUTHORED host policy.",
-        "Register the control under its name and an identity. For a nonempty name set globals[name] to the control's instance table by a raw set. Call the class _onInit on it with the payload.",
+        "Register the control under its name and an identity. For an explicit or generated name set globals[name] to the control's instance table by a raw set. Call the class _onInit on it with the payload.",
         "Resume the parked thread with the control as the single result when the poll answers done. When the control is gone at the poll, end the thread without a result.",
         "Remove the wait record when the thread resumes and destroy the control when the creating thread ends before the resume."
       ]

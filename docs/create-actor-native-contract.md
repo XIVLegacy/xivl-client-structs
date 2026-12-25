@@ -42,7 +42,7 @@ which is cell 0 of the ExecuteParameters argument list. The table indexes the ce
 
 | Cell | Operator | Role |
 | ---: | --- | --- |
-| 0 | `Utf8String` | Instance name. A nil cell becomes the empty string object at `0x01377E78`. |
+| 0 | `Utf8String` | Instance name. A nil cell becomes the string at `0x01377E78`, built from `__lge_anonymous` (`0x00F2CEC6..0x00F2CED0`). |
 | 1 | `Utf8String` | Class name looked up in the class registry. |
 | 2 | `bool` | Reuse an existing control of that name. A nil cell counts as false. |
 | 3 | `Variable` | Payload that the creation hands to `_onInit`. |
@@ -130,7 +130,8 @@ The creation core `0x00CDCBA0` applies these rules:
   not creatable, `AskBaseClass` among them. `_defineClass` (`0x0078C2A0`) reaches `0x00CD9C10` through
   `0x00CC71F0` and clears the byte at `+0x7C` instead.
 - An empty name calls `0x00CD7690` with the kind tag cell `0x0130D4FC` to obtain an identity. A name equal to
-  the empty string object goes through `0x00CDC940` with the same cell.
+  `__lge_anonymous` (`0x00CDCCF7..0x00CDCD05`), and so a nil name cell, goes through `0x00CDC940` with the same
+  cell.
 - An explicit name has its first character tested against a to z and underscore. A failure reports through
   `0x00CD55A0` and the core goes on. `0x00CD7970` takes the kind tag cell and the name and returns an identity,
   or 0 on failure. It also publishes the control as a Lua global (see Global publication).
@@ -160,9 +161,9 @@ shape that pops the key and the value (`0x00CD79CE` to `0x00CD7A13`). The raw se
 metatable of the globals table. A name whose first byte is 0 skips the test and the store, and `0x00CD7690` stores
 nothing in the globals table, so an empty name publishes no global.
 
-The route for a name equal to the empty string object, `0x00CDC940`, builds a generated name and publishes it by
-the same sequence at `0x00CDCA6F` to `0x00CDCAF4`. When the global is already set it calls `0x00CDE860` with 0 in
-place of the identity. Whether a Lua call can reach that route was not examined. The relation between the
+The route for the name `__lge_anonymous`, `0x00CDC940`, builds a generated name that starts with `_anonymous`
+(`0x00CDC9B1`) and publishes it by the same sequence at `0x00CDCA6F` to `0x00CDCAF4`. When the global is already
+set it calls `0x00CDE860` with 0 in place of the identity. A nil name cell reaches this route. The relation between the
 instance table in the global and the `LuaControl*` that the return pushes through `0x00748B30` was not compared.
 
 ## Resume checker and thread ownership
@@ -291,8 +292,8 @@ forwards its arguments to `_createActor`.
 
 All kinds:
 
-1. Read the name (nil or empty means generate one), the class name, the reuse flag (nil means false) and the
-   payload from the fourth cell on.
+1. Read the name (nil means generate one, empty means no name), the class name, the reuse flag (nil means false)
+   and the payload from the fourth cell on.
 2. Run only from a yieldable coroutine and park it on every branch except a ready existing control.
 3. With the reuse flag true and a registered name, return that control without examining its class or the
    payload. Park first when it is not ready.
@@ -304,8 +305,8 @@ All kinds:
    the call cleanly is `AUTHORED` host policy.
 6. Create a control of the native kind of the prototype. Refuse the kinds without a creator as `AUTHORED` host
    policy.
-7. Register the control under its name and an identity. For a nonempty name set `globals[name]` to the instance
-   table of the control by a raw set. Call the class `_onInit` on it with the payload.
+7. Register the control under its name and an identity. For an explicit or generated name set `globals[name]` to
+   the instance table of the control by a raw set. Call the class `_onInit` on it with the payload.
 8. Resume the parked thread with the control as the single result when the poll answers done. When the control is
    gone at the poll, end the thread without a result.
 9. Remove the wait record when the thread resumes and destroy the control when the creating thread ends before
