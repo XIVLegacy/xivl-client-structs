@@ -236,8 +236,15 @@ at `+0xB4`.
 name, a second name and a property name. A Nil first argument selects
 `FUN_0075B810` or `FUN_0075B870`. A string selects `FUN_0075B840` or
 `FUN_0075B8A0` with that name added. The `_setProperty` value dispatch in
-`FUN_0073DF10` handles tags 0 through 4 with separate pickup builders. Any
-other tag, including Nil, performs no update.
+`FUN_0073DF10` handles tags 0 through 4. Tags 0 through 3 build a typed pickup
+and send it at once. The float arm `FUN_006F03C0` also collects every later
+float argument and skips other types. It sends one, two or four floats and
+performs no update for any other count. Tag 4, a control, has no typed pickup.
+`FUN_006E9FD0` builds a `GetWidgetTextListener`, whose slot `0x0071C830` sends
+a string pickup when the text lookup for that control finishes, during the
+call or later. A null control performs no update. Any other tag, including
+Nil, performs no update. `xivl-decomp:docs/resource/sqwt-script-property-bridge.md`
+records the text formats and the delivery order.
 
 The [Sqwt Window input-property contract](sqwt-window-input-property.md)
 covers `SqwtIsEnableInput` registration, text parsing and conditional storage.
@@ -356,7 +363,7 @@ tools/ghidra/run-headless.ps1 -Script DumpVAs.java -ReadOnly `
 | Type registry and functor | `0x00CC9D60,0x00CCA210,0x00CCA2D0,0x00CCA470,0x00724C10,0x0071ACE0,0x00CCCAD0` |
 | Argument marshalling | `0x00D04DA0,0x00D19B70,0x00D19A20,0x00CFAA10,0x00CFAC40,0x00CFB810,0x00CF38A0` |
 | Registrars | `0x00738220,0x00735EB0,0x00746E70,0x00738370,0x00741640,0x00744990,0x0074D940,0x00745FF0,0x00753470,0x00757350,0x00742760,0x0072DF60,0x00751640` |
-| Handlers | `0x006F4F70,0x0073DF10,0x006E9AC0,0x006EBA80,0x00700450,0x006F4910,0x006FF210,0x00709640,0x0078C020,0x0078D520,0x006FDBF0,0x006E3760` |
+| Handlers | `0x006F4F70,0x0073DF10,0x007250F0,0x006F03C0,0x006E9FD0,0x0071C830,0x006E9AC0,0x006EBA80,0x00700450,0x006F4910,0x006FF210,0x00709640,0x0078C020,0x0078D520,0x006FDBF0,0x006E3760` |
 | Resume checkers | `0x00717510,0x00713FE0,0x007140C0,0x007493A0,0x00CCD390` |
 
 The `_setFilename` callbacks at `0x006EB640`, `0x006E7A60` and `0x006EB530`
