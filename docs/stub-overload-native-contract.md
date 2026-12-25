@@ -223,10 +223,12 @@ partitions through `0x009456E0` and recurses while more than 32 entries remain (
 (`0x00945B70..0x00945B72`, `0x00945C03`), and finishes a run of 2 to 32 entries with `0x00945960` (`0x00945BE7..0x00945BF3`)
 (`STATIC`). `0x00945960` and `0x009456E0` call the less test `0x00446EF0` directly, and the heap routines reach it through
 `0x00945500` (`STATIC`). `0x00446EF0` passes both strings and the smaller of their lengths at `+0x08` to `0x00445B70`
-and answers whether the result is negative (`0x00446EF0..0x00446F1A`). `0x00445B70` compares signed bytes for up to
-that length and answers 0 at the first NUL or at the end (`0x00445B70..0x00445BA3`), so a key that is a prefix of
-another ties with it (`STATIC`). Reading the routine set as the MSVC introsort, with `0x00945960` as its insertion sort,
-and the compared strings as the rows' key attribute values is `INFERRED`.
+and answers whether the result is negative (`0x00446EF0..0x00446F1A`). `0x00445B70` subtracts signed bytes for up to
+that length. It tests for the NUL only after the difference, so it answers 0 at a NUL that both strings share or at the
+end (`0x00445B86..0x00445BA3`) (`STATIC`). The length counts the final NUL (`0x00445CF0`, `0x00445D20`), so a key that
+is a prefix of another meets the next byte of the longer key with its NUL and does not tie with it. The shorter key
+sorts first when that byte is below `0x80` and last otherwise (`STATIC`). Reading the routine set as the MSVC introsort,
+with `0x00945960` as its insertion sort, and the compared strings as the rows' key attribute values is `INFERRED`.
 
 ### _setListProperty
 
@@ -370,7 +372,7 @@ tools/ghidra/run-headless.ps1 -Script DumpVAs.java -ReadOnly `
 | Data maker | `0x009442B0,0x00943A00,0x00943980,0x00943580,0x00944850,0x00942FC0,0x009425B0,0x00944DA0,0x00944ED0` |
 | Filtered index write | `0x00943210,0x009432C0,0x00942AE0,0x00942B10,0x00942BA0,0x00926E80,0x00953BA0,0x00945A70,0x0067AF30,0x0067B3F0` |
 | Super call | `0x006DBC40,0x0078D520,0x00753B90,0x00791030,0x007941D0` |
-| Filtered view order | `0x00945C40,0x00945B50,0x009456E0,0x00945960,0x00945670,0x00945B00,0x00945500,0x00446EF0,0x00445B70` |
+| Filtered view order | `0x00945C40,0x00945B50,0x009456E0,0x00945960,0x00945670,0x00945B00,0x00945500,0x00446EF0,0x00445B70,0x00445CF0,0x00445D20` |
 
 The callbacks `0x006E7A60` and `0x006EBE60` are not function entries in the analyzed program. Read them as
 instruction listings from those addresses. The property changed callback `0x00943A00` is analyzed only for its first
