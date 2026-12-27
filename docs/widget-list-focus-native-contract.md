@@ -123,6 +123,9 @@ casts it from `DependencyObject` to `FrameworkElement`. It compares the address 
 `0x01356FCC` and pushes the result. A name that resolves to no element compares 0 with the same dword, so the answer is
 true while nothing holds the focus.
 
+The dword is one global for the client, not one per widget. The only instruction found that writes it is `0x0091B949`, in
+`0x0091B890` (`STATIC`, from the direct references to the address).
+
 `_getKeyboardFocusedControl` (`0x006E3890`) takes no argument. It builds a result sink with the vftable `0x00FD5784` over
 the result list and calls `0x0075B9A0`, which resolves the widget and calls `0x00535A90`. The routine loads the dword at
 `0x01356FCC`.
@@ -175,7 +178,7 @@ declares.
 ## Open
 
 - The list controls and attribute names that the forms declare.
-- The writer and the class of the focus dword at `0x01356FCC`.
+- The class of the object behind the focus dword at `0x01356FCC`.
 
 ## Reproduction
 
